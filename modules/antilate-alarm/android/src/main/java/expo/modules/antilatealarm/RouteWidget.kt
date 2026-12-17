@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -128,13 +127,11 @@ class RouteWidget : AppWidgetProvider() {
         prefs.edit().putInt("quote", index).putBoolean("empty", true).apply()
         views.setTextViewText(R.id.route_place, if (raw == null) "Откройте AntiLate" else "Нет запланированных встреч")
         views.setTextViewText(R.id.route_quote, quotes[index])
-        views.setViewVisibility(R.id.route_quote, View.VISIBLE)
-        views.setTextViewText(R.id.route_label, "")
-        views.setChronometer(R.id.route_timer, 0L, null, false)
-        for (id in listOf(R.id.route_steps, R.id.route_timer, R.id.route_status)) views.setViewVisibility(id, View.GONE)
+        views.setViewVisibility(R.id.route_empty, View.VISIBLE)
+        views.setViewVisibility(R.id.route_steps, View.GONE)
       } else {
         storage(context).edit().putBoolean("empty", false).apply()
-        views.setViewVisibility(R.id.route_quote, View.GONE)
+        views.setViewVisibility(R.id.route_empty, View.GONE)
         val boundary = render(views, route, now)
         // Non-wakeup: the widget never wakes a sleeping device or requests special access.
         try {
@@ -153,41 +150,24 @@ class RouteWidget : AppWidgetProvider() {
       val stage = times.indexOfFirst { it > now }
       val clock = SimpleDateFormat("HH:mm", Locale.US)
       val dates = SimpleDateFormat("dd.MM.yyyy", Locale.US)
-      val date = dates.format(route.arrival)
-      val sameDay = dates.format(now) == date
-      val title = if (sameDay) route.place else date.take(5) + " · " + route.place
-      views.setTextViewText(R.id.route_place, title)
       views.setViewVisibility(R.id.route_steps, View.VISIBLE)
-      views.setViewVisibility(R.id.route_status, View.VISIBLE)
-      views.setImageViewResource(R.id.route_status, listOf(
-        R.drawable.route_green, R.drawable.route_yellow, R.drawable.route_red
-      )[stage])
-      val remaining = times[stage] - now
-      val live = stage < 2 && remaining < 24 * 60 * MINUTE
-      views.setViewVisibility(R.id.route_timer, if (live) View.VISIBLE else View.GONE)
-      views.setChronometerCountDown(R.id.route_timer, true)
-      views.setChronometer(R.id.route_timer, SystemClock.elapsedRealtime() + remaining, null, live)
-      views.setTextViewText(R.id.route_label, when {
-        stage == 2 -> "Пора выходить"
-        !live -> "Сборы " + dates.format(route.prep).take(5)
-        stage == 0 -> " до сборов"
-        else -> " до выхода"
-      })
       val nodes = listOf(R.id.route_node0, R.id.route_node1, R.id.route_node2)
       val labels = listOf(R.id.route_time0, R.id.route_time1, R.id.route_time2)
-      val names = listOf("Сборы", "Выход", "Встреча")
+      val names = listOf("Сборы", "Выход", "На месте")
       for (i in times.indices) {
         views.setImageViewResource(nodes[i], when {
           i < stage -> R.drawable.route_done
           i == stage -> R.drawable.route_active
           else -> R.drawable.route_future
         })
-        views.setTextViewText(labels[i], names[i] + " " + clock.format(times[i]))
+        views.setTextViewText(labels[i], clock.format(times[i]))
       }
       listOf(R.id.route_line0, R.id.route_line1).forEachIndexed { i, id ->
-        views.setInt(id, "setBackgroundColor", if (i < stage) 0xFFF19AAF.toInt() else 0xFFB7B0AA.toInt())
+        views.setInt(id, "setBackgroundColor", if (i < stage) 0xFFF19AAF.toInt() else 0xFFB9B4AD.toInt())
       }
-      return if (!live && stage < 2) times[stage] - 24 * 60 * MINUTE + 1000 else times[stage]
+      val summary = times.indices.joinToString(". ") { i -> names[i] + " в " + clock.format(times[i]) }
+      views.setContentDescription(R.id.route_steps, "${route.place}, ${dates.format(route.arrival)}. $summary")
+      return times[stage]
     }
   }
 }
