@@ -1,5 +1,9 @@
 import { useTheme } from '../components/theme-provider';
-import { useEffect, useState } from 'react';
+import {
+  ScheduleChangesForm,
+  type ExceptionEditor,
+} from './schedule-changes-screen';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -84,6 +88,12 @@ export function TemplateFormScreen({
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const isCompact = height < 820;
+  const editor = useRef<ExceptionEditor>(null);
+  const scrollOffset = useRef(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const section = useRef<ComponentRef<typeof View>>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [opened, setOpened] = useState(false);
   const initialValues = getInitialValues(template);
   const [name, setName] = useState(initialValues.name);
   const [place, setPlace] = useState(initialValues.place);
@@ -238,7 +248,15 @@ export function TemplateFormScreen({
       return;
     }
 
+    const exception = editor.current?.apply();
+    if (exception === null) return;
     onSave({
+      ...(exception
+        ? {
+            calendarMoves: exception.calendarMoves,
+            skippedDates: exception.skippedDates,
+          }
+        : {}),
       name: normalizedName,
       place: normalizedPlace,
       detail: detail.trim() || undefined,
@@ -263,6 +281,11 @@ export function TemplateFormScreen({
         className="flex-1"
       >
         <ScrollView
+          ref={scroll}
+          onScroll={(e) => {
+            scrollOffset.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             flexGrow: 1,
             paddingBottom: Math.max(insets.bottom + 24, 36),
@@ -478,13 +501,11 @@ export function TemplateFormScreen({
                 >
                   {arrivalTimeError || travelTimeError || preparationTimeError}
                 </Text>
-              ) : (
+              ) : !isRecurring && !arrivalTime ? (
                 <Text className={cn(APP_TEXT.small, '-mt-1 text-muted')}>
-                  {isRecurring
-                    ? 'Время используется во все выбранные дни'
-                    : 'Время можно оставить пустым и выбрать при создании'}
+                  Время можно выбрать при создании встречи
                 </Text>
-              )}
+              ) : null}
 
               <GroupPicker
                 groups={groups}
@@ -494,7 +515,6 @@ export function TemplateFormScreen({
               />
 
               <View className="gap-[7px]">
-                <Text className={labelClassName}>РАСПИСАНИЕ</Text>
                 <View
                   className="gap-4 rounded-[20px] border-[2.5px] border-outline bg-canvas p-[14px]"
                   style={{
@@ -514,22 +534,17 @@ export function TemplateFormScreen({
                       <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
                         Повторять по расписанию
                       </Text>
-                      <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                        {isRecurring
-                          ? 'Встреча всегда остаётся на главном экране'
-                          : weekdays.length > 0
-                            ? 'Расписание на паузе'
-                            : 'Шаблон используется только вручную'}
-                      </Text>
+                      {!isRecurring && weekdays.length > 0 && (
+                        <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
+                          Расписание на паузе
+                        </Text>
+                      )}
                     </View>
                     <MotionToggle checked={isRecurring} />
                   </Pressable>
 
                   {isRecurring ? (
                     <MotionView className="gap-2">
-                      <Text className={cn(APP_TEXT.small, 'text-muted')}>
-                        Дни повторения
-                      </Text>
                       <View className="flex-row gap-1">
                         {TEMPLATE_WEEKDAYS.map((weekday) => {
                           const isSelected = weekdays.includes(weekday);
@@ -576,6 +591,73 @@ export function TemplateFormScreen({
                 </View>
               </View>
 
+              {template && isRecurring && (
+                <View
+                  ref={section}
+                  collapsable={false}
+                  className="gap-3 border-t border-divider pt-2"
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded }}
+                    className="min-h-[48px] flex-row items-center justify-between px-4"
+                    onPress={() => {
+                      setOpened(true);
+                      setExpanded(!expanded);
+                    }}
+                  >
+                    <View className="flex-1">
+                      <Text className={FORM_LABEL_TEXT + ' text-ink'}>
+                        ИСКЛЮЧЕНИЯ
+                      </Text>
+                      <Text className={APP_TEXT.small + ' mt-1 text-muted'}>
+                        Изменить время или пропустить отдельные встречи
+                      </Text>
+                    </View>
+                    <Text className={APP_TEXT.large + ' text-ink'}>
+                      {expanded ? '−' : '+'}
+                    </Text>
+                  </Pressable>
+                  <View style={{ display: expanded ? 'flex' : 'none' }}>
+                    {opened &&
+                      (parseTime(arrivalTime) !== null &&
+                      isValidDuration(travelMinutes) &&
+                      isValidDuration(preparationMinutes) &&
+                      weekdays.length ? (
+                        <ScheduleChangesForm
+                          key={[
+                            arrivalTime,
+                            travelMinutes,
+                            preparationMinutes,
+                            weekdays.join(','),
+                          ].join(':')}
+                          editor={editor}
+                          template={{
+                            ...template,
+                            arrivalTime,
+                            travelMinutes,
+                            preparationMinutes,
+                            recurrence: { isEnabled: true, weekdays },
+                          }}
+                          onChoose={() =>
+                            section.current?.measureInWindow((_, y) => {
+                              scroll.current?.scrollTo({
+                                y: Math.max(
+                                  0,
+                                  scrollOffset.current + y - insets.top - 16,
+                                ),
+                              });
+                            })
+                          }
+                        />
+                      ) : (
+                        <Text className={APP_TEXT.medium + ' text-muted'}>
+                          Сначала укажите время, дорогу, сборы и дни повторения.
+                        </Text>
+                      ))}
+                  </View>
+                </View>
+              )}
               {error ? (
                 <Text
                   accessibilityRole="alert"

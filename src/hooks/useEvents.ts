@@ -3,36 +3,30 @@ import { AppState } from 'react-native';
 
 import { loadStoredEvents, saveStoredEvents } from '../storage/eventsStorage';
 import type { PlannedEvent } from '../types/event';
-import { isFutureEvent } from '../utils/events';
+import type { MeetingTemplate } from '../types/template';
+import { maintainHistory } from '../utils/calendar-history';
 import { usePersistedCollection } from './use-persisted-collection';
 
-export function useEvents() {
+export function useEvents(templates: MeetingTemplate[], templatesReady: boolean) {
   const storage = usePersistedCollection(loadStoredEvents, saveStoredEvents);
   const { items: events, setItems: setEvents, isHydrated } = storage;
 
   useEffect(() => {
-    if (!isHydrated) {
+    if (!isHydrated || !templatesReady) {
       return undefined;
     }
 
-    const removeExpiredEvents = () => {
-      setEvents((currentEvents) => {
-        const activeEvents = currentEvents.filter((event) =>
-          isFutureEvent(event),
-        );
-
-        return activeEvents.length === currentEvents.length
-          ? currentEvents
-          : activeEvents;
-      });
+    const refreshHistory = () => {
+      setEvents((current) => maintainHistory(current, templates));
     };
 
-    const interval = setInterval(removeExpiredEvents, 60_000);
+    refreshHistory();
+    const interval = setInterval(refreshHistory, 60_000);
     const appStateSubscription = AppState.addEventListener(
       'change',
       (state) => {
         if (state === 'active') {
-          removeExpiredEvents();
+          refreshHistory();
         }
       },
     );
@@ -41,7 +35,7 @@ export function useEvents() {
       clearInterval(interval);
       appStateSubscription.remove();
     };
-  }, [isHydrated, setEvents]);
+  }, [isHydrated, setEvents, templates, templatesReady]);
 
   const addEvent = (event: PlannedEvent) => {
     setEvents((currentEvents) => [event, ...currentEvents]);

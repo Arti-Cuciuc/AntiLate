@@ -92,7 +92,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (ready)
-      Appearance.setColorScheme(preference === 'system' ? null : preference);
+      Appearance.setColorScheme(preference === 'system' ? 'auto' : preference);
   }, [preference, ready]);
 
   const setPreference = useCallback((value: ThemePreference) => {

@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 
 type AntiLateAlarmNativeModule = {
+  updateRouteWidget?(schedule: string): Promise<void>;
   hasVibrator(): boolean;
   canUseFullScreenIntent(): boolean;
   openFullScreenIntentSettings(): Promise<void>;
@@ -13,6 +14,12 @@ const nativeModule =
 
 export function hasNativeAlarmSupport() {
   return nativeModule !== null;
+}
+
+export function syncRouteWidget(schedule: () => string) {
+  nativeModule?.updateRouteWidget?.(schedule()).catch(() => {
+    if (__DEV__) console.warn('Не удалось обновить виджет');
+  });
 }
 
 export function hasVibrator() {

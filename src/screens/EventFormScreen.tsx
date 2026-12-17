@@ -1,5 +1,5 @@
 import { useTheme } from '../components/theme-provider';
-import { useRef, useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   Alert,
   Keyboard,
@@ -16,9 +16,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotionPressable as Pressable } from '../components/motion/motion-pressable';
 import { DateSelector } from '../components/DateSelector';
 import { DeleteConfirmationModal } from '../components/delete-confirmation-modal';
+import { EntryKindSwitch } from '../components/entry-kind-switch';
 import { GroupPicker } from '../components/group-picker';
 import { TemplatePickerModal } from '../components/template-picker-modal';
 import { APP_TEXT, FORM_LABEL_TEXT } from '../constants/typography';
+import { localDay, type CalendarSlot } from '../utils/calendar';
 import type { DateChoice, PlannedEvent } from '../types/event';
 import type { Group } from '../types/group';
 import type { MeetingTemplate } from '../types/template';
@@ -40,6 +42,8 @@ import {
 type EventFormScreenProps = {
   groups: Group[];
   event?: PlannedEvent;
+  slot?: CalendarSlot;
+  initialKind?: 'meeting' | 'reminder';
   templates?: MeetingTemplate[];
   onSubmit: (event: PlannedEvent) => void;
   onBack: () => void;
@@ -53,6 +57,8 @@ const labelClassName = cn(FORM_LABEL_TEXT, 'text-ink');
 export function EventFormScreen({
   groups,
   event,
+  slot,
+  initialKind = 'meeting',
   templates = [],
   onSubmit,
   onBack,
@@ -62,18 +68,20 @@ export function EventFormScreen({
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const isShortFormScreen = height < 780;
-  const scrollViewRef = useRef<ScrollView>(null);
-  const dayInputRef = useRef<TextInput>(null);
-  const eventDateLabel = formatEventDateLabel(event?.eventDate);
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const dayInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const initialDate = event?.eventDate ?? slot?.eventDate;
+  const [fixedDate, setFixedDate] = useState(initialDate);
+  const eventDateLabel = formatEventDateLabel(initialDate);
   const initialDateChoice: DateChoice =
     eventDateLabel === 'завтра'
       ? 'tomorrow'
-      : event?.eventDate && eventDateLabel !== 'сегодня'
+      : initialDate && eventDateLabel !== 'сегодня'
         ? 'custom'
         : 'today';
   const [place, setPlace] = useState(event?.place ?? '');
   const [detail, setDetail] = useState(event?.detail ?? '');
-  const [arrivalTime, setArrivalTime] = useState(event?.arrivalTime ?? '');
+  const [arrivalTime, setArrivalTime] = useState(event?.arrivalTime ?? slot?.arrivalTime ?? '');
   const [travelTime, setTravelTime] = useState(
     event ? String(event.travelMinutes) : '',
   );
@@ -82,8 +90,8 @@ export function EventFormScreen({
   );
   const [dateChoice, setDateChoice] = useState<DateChoice>(initialDateChoice);
   const [customDay, setCustomDay] = useState(
-    initialDateChoice === 'custom' && event?.eventDate
-      ? String(Number(event.eventDate.slice(-2)))
+    initialDateChoice === 'custom' && initialDate
+      ? String(Number(initialDate.slice(-2)))
       : '',
   );
   const [groupId, setGroupId] = useState<string | null>(
@@ -95,6 +103,8 @@ export function EventFormScreen({
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false);
   const [error, setError] = useState('');
+  const [kind, setKind] = useState(event?.kind ?? initialKind);
+  const isReminder = kind === 'reminder';
 
   const arrivalMinutes = parseTime(arrivalTime);
   const arrivalTimeError = getTimeInputError(arrivalTime);
@@ -108,9 +118,10 @@ export function EventFormScreen({
     Number.isInteger(preparationMinutes) &&
     preparationMinutes > 0 &&
     preparationMinutes <= 720;
-  const resolvedCustomDate = resolveEventDay(customDay, new Date());
+  const resolvedCustomDate = fixedDate ? localDay(fixedDate) : resolveEventDay(customDay, new Date());
   const resolvedMonth = resolvedCustomDate
-    ? formatResolvedDate(resolvedCustomDate).replace(/^\d+\s/, '')
+    ? formatResolvedDate(resolvedCustomDate).replace(/^\d+\s/, '') +
+      (resolvedCustomDate.getFullYear() === new Date().getFullYear() ? '' : ' ' + resolvedCustomDate.getFullYear())
     : null;
 
   const revealDateField = () => {
@@ -120,6 +131,7 @@ export function EventFormScreen({
   };
 
   const selectDateChoice = (choice: DateChoice) => {
+    if (choice !== 'custom') setFixedDate(undefined);
     setDateChoice(choice);
     setError('');
 
@@ -142,7 +154,7 @@ export function EventFormScreen({
   const applyTemplate = (template: MeetingTemplate) => {
     setPlace(template.place);
     setDetail(template.detail ?? '');
-    setArrivalTime(template.arrivalTime ?? '');
+    setArrivalTime(slot ? arrivalTime : template.arrivalTime ?? '');
     setTravelTime(String(template.travelMinutes));
     setPreparationTime(String(template.preparationMinutes));
     setGroupId(
@@ -180,7 +192,9 @@ export function EventFormScreen({
 
   const handleSubmit = () => {
     if (!place.trim()) {
-      setError('Укажите место встречи.');
+      setError(
+        isReminder ? 'Укажите название напоминания.' : 'Укажите место встречи.',
+      );
       return;
     }
 
@@ -194,12 +208,12 @@ export function EventFormScreen({
       return;
     }
 
-    if (!hasValidTravelTime) {
+    if (!isReminder && !hasValidTravelTime) {
       setError('Укажите время в дороге от 1 до 720 минут.');
       return;
     }
 
-    if (!hasValidPreparationTime) {
+    if (!isReminder && !hasValidPreparationTime) {
       setError('Укажите время на сборы от 1 до 720 минут.');
       return;
     }
@@ -207,14 +221,14 @@ export function EventFormScreen({
     const now = new Date();
     const todayId = toLocalDateId(now);
     const customDateValue = resolveEventDay(customDay, now);
-    const eventDate =
+    const eventDate = fixedDate ?? (
       dateChoice === 'today'
         ? todayId
         : dateChoice === 'tomorrow'
           ? toLocalDateId(addDays(now, 1))
           : customDateValue
             ? toLocalDateId(customDateValue)
-            : null;
+            : null);
 
     if (!eventDate) {
       setError('Укажите существующий день текущего или следующего месяца.');
@@ -222,28 +236,36 @@ export function EventFormScreen({
     }
 
     if (eventDate < todayId) {
-      setError('Дата встречи не может быть в прошлом.');
+      setError('Дата не может быть в прошлом.');
       return;
     }
 
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
-    if (!event && eventDate === todayId && arrivalMinutes <= currentMinutes) {
-      setError('Укажите время встречи, которое ещё не прошло.');
+    if (
+      eventDate === todayId &&
+      arrivalMinutes <= currentMinutes &&
+      !(event && event.eventDate === eventDate && event.arrivalTime === arrivalTime)
+    ) {
+      setError('Укажите время, которое ещё не прошло.');
       return;
     }
 
     onSubmit({
+      ...(isReminder ? { kind: 'reminder' as const } : {}),
+      ...(event?.durationMinutes ? { durationMinutes: event.durationMinutes } : {}),
       id: event?.id ?? `event-${Date.now()}`,
       place: place.trim(),
       detail: detail.trim() || undefined,
       eventDate,
       arrivalTime,
-      leaveTime: formatMinutes(arrivalMinutes - travelMinutes),
-      travelMinutes,
-      preparationMinutes,
+      leaveTime: isReminder
+        ? arrivalTime
+        : formatMinutes(arrivalMinutes - travelMinutes),
+      travelMinutes: isReminder ? 0 : travelMinutes,
+      preparationMinutes: isReminder ? 0 : preparationMinutes,
       state: event?.state ?? 'planned',
-      groupId,
+      groupId: isReminder ? null : groupId,
     });
   };
 
@@ -267,15 +289,25 @@ export function EventFormScreen({
           showsVerticalScrollIndicator={false}
         >
           <View className="w-full max-w-[596px] flex-1 self-center px-[18px]">
-            <View className="h-[45px] flex-row items-center justify-between">
-              <Text
-                className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}
-                style={{ includeFontPadding: false }}
-              >
-                {event ? 'Редактирование' : 'Новая встреча'}
-              </Text>
+            <View className="min-h-[45px] flex-row items-center justify-between">
+              {event ? (
+                <Text
+                  className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}
+                  style={{ includeFontPadding: false }}
+                >
+                  {isReminder ? 'Напоминание' : 'Редактирование'}
+                </Text>
+              ) : (
+                <EntryKindSwitch
+                  value={kind}
+                  onChange={(nextKind) => {
+                    setKind(nextKind);
+                    setError('');
+                  }}
+                />
+              )}
               <Pressable
-                accessibilityLabel="Вернуться на главный экран"
+                accessibilityLabel="Вернуться назад"
                 accessibilityRole="button"
                 className="h-[45px] w-[45px] items-center justify-center rounded-[22.5px] border-[2.5px] border-outline"
                 onPress={onBack}
@@ -294,8 +326,10 @@ export function EventFormScreen({
             >
               <View className="gap-[7px]">
                 <View className="ml-4 mr-1 flex-row items-center justify-between">
-                  <Text className={labelClassName}>МЕСТО</Text>
-                  {!event && templates.length > 0 ? (
+                  <Text className={labelClassName}>
+                    {isReminder ? 'НАЗВАНИЕ' : 'МЕСТО'}
+                  </Text>
+                  {!isReminder && !event && templates.length > 0 ? (
                     <Pressable
                       accessibilityLabel="Выбрать шаблон встречи"
                       accessibilityRole="button"
@@ -308,14 +342,20 @@ export function EventFormScreen({
                   ) : null}
                 </View>
                 <TextInput
-                  accessibilityLabel="Место встречи"
+                  accessibilityLabel={
+                    isReminder ? 'Название напоминания' : 'Место встречи'
+                  }
                   autoCapitalize="sentences"
                   className={cn(inputFrameClassName, APP_TEXT.medium)}
                   onChangeText={(value) => {
                     setPlace(value);
                     setError('');
                   }}
-                  placeholder="Например, Gym One"
+                  placeholder={
+                    isReminder
+                      ? 'Например, позвонить врачу'
+                      : 'Например, Gym One'
+                  }
                   placeholderTextColor={colors.placeholder}
                   returnKeyType="next"
                   selectionColor={colors.wine}
@@ -326,7 +366,7 @@ export function EventFormScreen({
               <View className="gap-[7px]">
                 <Text className={cn(labelClassName, 'ml-4')}>КОММЕНТАРИЙ</Text>
                 <TextInput
-                  accessibilityLabel="Комментарий к встрече"
+                  accessibilityLabel="Комментарий"
                   className={cn(
                     inputFrameClassName,
                     APP_TEXT.medium,
@@ -336,7 +376,11 @@ export function EventFormScreen({
                   maxLength={140}
                   multiline
                   onChangeText={setDetail}
-                  placeholder="Например, встреча с Максимом"
+                  placeholder={
+                    isReminder
+                      ? 'Необязательно'
+                      : 'Например, встреча с Максимом'
+                  }
                   placeholderTextColor={colors.placeholder}
                   selectionColor={colors.wine}
                   style={{ textAlignVertical: 'top' }}
@@ -346,9 +390,13 @@ export function EventFormScreen({
 
               <View className="flex-row gap-2">
                 <View className="flex-1 gap-[7px]">
-                  <Text className={cn(labelClassName, 'ml-4')}>БЫТЬ К</Text>
+                  <Text className={cn(labelClassName, 'ml-4')}>
+                    {isReminder ? 'НАПОМНИТЬ В' : 'БЫТЬ К'}
+                  </Text>
                   <TextInput
-                    accessibilityLabel="Время встречи"
+                    accessibilityLabel={
+                      isReminder ? 'Время напоминания' : 'Время встречи'
+                    }
                     className={cn(
                       inputFrameClassName,
                       APP_TEXT.large,
@@ -372,69 +420,77 @@ export function EventFormScreen({
                   />
                 </View>
 
-                <View className="flex-1 gap-[7px]">
-                  <Text className={cn(labelClassName, 'ml-4')}>В ДОРОГЕ</Text>
-                  <View className="relative">
-                    <TextInput
-                      accessibilityLabel="Время в дороге в минутах"
-                      className={cn(
-                        inputFrameClassName,
-                        APP_TEXT.large,
-                        'w-full pr-12 tabular-nums',
-                      )}
-                      keyboardType="number-pad"
-                      maxLength={3}
-                      onChangeText={(value) => {
-                        setTravelTime(value.replace(/\D/g, ''));
-                        setError('');
-                      }}
-                      placeholder="30"
-                      placeholderTextColor={colors.placeholder}
-                      selectionColor={colors.wine}
-                      value={travelTime}
-                    />
-                    <Text
-                      className={cn(
-                        APP_TEXT.small,
-                        'absolute right-4 top-5 text-muted',
-                      )}
-                    >
-                      мин
-                    </Text>
-                  </View>
-                </View>
+                {!isReminder && (
+                  <>
+                    <View className="flex-1 gap-[7px]">
+                      <Text className={cn(labelClassName, 'ml-4')}>
+                        В ДОРОГЕ
+                      </Text>
+                      <View className="relative">
+                        <TextInput
+                          accessibilityLabel="Время в дороге в минутах"
+                          className={cn(
+                            inputFrameClassName,
+                            APP_TEXT.large,
+                            'w-full pr-12 tabular-nums',
+                          )}
+                          keyboardType="number-pad"
+                          maxLength={3}
+                          onChangeText={(value) => {
+                            setTravelTime(value.replace(/\D/g, ''));
+                            setError('');
+                          }}
+                          placeholder="30"
+                          placeholderTextColor={colors.placeholder}
+                          selectionColor={colors.wine}
+                          value={travelTime}
+                        />
+                        <Text
+                          className={cn(
+                            APP_TEXT.small,
+                            'absolute right-4 top-5 text-muted',
+                          )}
+                        >
+                          мин
+                        </Text>
+                      </View>
+                    </View>
 
-                <View className="flex-1 gap-[7px]">
-                  <Text className={cn(labelClassName, 'ml-4')}>НА СБОРЫ</Text>
-                  <View className="relative">
-                    <TextInput
-                      accessibilityLabel="Время на сборы в минутах"
-                      className={cn(
-                        inputFrameClassName,
-                        APP_TEXT.large,
-                        'w-full pr-10 tabular-nums',
-                      )}
-                      keyboardType="number-pad"
-                      maxLength={3}
-                      onChangeText={(value) => {
-                        setPreparationTime(value.replace(/\D/g, ''));
-                        setError('');
-                      }}
-                      placeholder="30"
-                      placeholderTextColor={colors.placeholder}
-                      selectionColor={colors.wine}
-                      value={preparationTime}
-                    />
-                    <Text
-                      className={cn(
-                        APP_TEXT.small,
-                        'absolute right-3 top-5 text-muted',
-                      )}
-                    >
-                      мин
-                    </Text>
-                  </View>
-                </View>
+                    <View className="flex-1 gap-[7px]">
+                      <Text className={cn(labelClassName, 'ml-4')}>
+                        НА СБОРЫ
+                      </Text>
+                      <View className="relative">
+                        <TextInput
+                          accessibilityLabel="Время на сборы в минутах"
+                          className={cn(
+                            inputFrameClassName,
+                            APP_TEXT.large,
+                            'w-full pr-10 tabular-nums',
+                          )}
+                          keyboardType="number-pad"
+                          maxLength={3}
+                          onChangeText={(value) => {
+                            setPreparationTime(value.replace(/\D/g, ''));
+                            setError('');
+                          }}
+                          placeholder="30"
+                          placeholderTextColor={colors.placeholder}
+                          selectionColor={colors.wine}
+                          value={preparationTime}
+                        />
+                        <Text
+                          className={cn(
+                            APP_TEXT.small,
+                            'absolute right-3 top-5 text-muted',
+                          )}
+                        >
+                          мин
+                        </Text>
+                      </View>
+                    </View>
+                  </>
+                )}
               </View>
 
               {arrivalTimeError ? (
@@ -453,6 +509,7 @@ export function EventFormScreen({
                 isCompact={isShortFormScreen}
                 onChoiceChange={selectDateChoice}
                 onCustomDayChange={(value) => {
+                  setFixedDate(undefined);
                   setCustomDay(value.replace(/\D/g, ''));
                   setError('');
                 }}
@@ -460,12 +517,14 @@ export function EventFormScreen({
                 resolvedMonth={resolvedMonth}
               />
 
-              <GroupPicker
-                groups={groups}
-                isCompact={isShortFormScreen}
-                onChange={setGroupId}
-                value={groupId}
-              />
+              {!isReminder && (
+                <GroupPicker
+                  groups={groups}
+                  isCompact={isShortFormScreen}
+                  onChange={setGroupId}
+                  value={groupId}
+                />
+              )}
 
               {error ? (
                 <Text
@@ -482,7 +541,11 @@ export function EventFormScreen({
             >
               <Pressable
                 accessibilityLabel={
-                  event ? 'Сохранить встречу' : 'Добавить встречу'
+                  event
+                    ? 'Сохранить'
+                    : isReminder
+                      ? 'Добавить напоминание'
+                      : 'Добавить встречу'
                 }
                 accessibilityRole="button"
                 className="h-[58px] items-center justify-center rounded-[20px] bg-action"
@@ -495,13 +558,15 @@ export function EventFormScreen({
 
               {event && onDelete ? (
                 <Pressable
-                  accessibilityLabel="Удалить встречу"
+                  accessibilityLabel={
+                    isReminder ? 'Удалить напоминание' : 'Удалить встречу'
+                  }
                   accessibilityRole="button"
                   className="mt-3 h-14 items-center justify-center rounded-[20px] border-2 border-wine-dark active:bg-[rgba(157,23,77,0.08)]"
                   onPress={handleDeletePress}
                 >
                   <Text className={cn(FORM_LABEL_TEXT, 'text-wine-dark')}>
-                    Удалить встречу
+                    {isReminder ? 'Удалить напоминание' : 'Удалить встречу'}
                   </Text>
                 </Pressable>
               ) : null}
@@ -516,7 +581,11 @@ export function EventFormScreen({
         visible={isTemplatePickerVisible}
       />
       <DeleteConfirmationModal
-        description="Встреча исчезнет с главного экрана. Это действие нельзя отменить."
+        description={
+          isReminder
+            ? 'Напоминание будет удалено.'
+            : 'Встреча исчезнет с главного экрана. Это действие нельзя отменить.'
+        }
         onCancel={() => setIsDeleteConfirmationVisible(false)}
         onConfirm={() => {
           setIsDeleteConfirmationVisible(false);

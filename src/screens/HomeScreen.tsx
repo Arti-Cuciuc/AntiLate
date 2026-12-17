@@ -6,17 +6,20 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import { MotionView } from '../components/motion/motion-view';
+import { MotionPressable } from '../components/motion/motion-pressable';
 import { useAppReducedMotion } from '../components/motion/motion-provider';
 import { MOTION_TIMING } from '../constants/motion';
-import { AppNavigationIsland } from '../components/app-navigation-island';
+import { AppNavigationIsland, CalendarShortcut } from '../components/app-navigation-island';
 import { CountdownCard } from '../components/CountdownCard';
 import { EmptyStateArrow } from '../components/EmptyStateArrow';
 import { EventCard } from '../components/EventCard';
 import { GroupFilter, type GroupFilterValue } from '../components/group-filter';
+import { useTheme } from '../components/theme-provider';
 import { ALL_GROUPS_FILTER_ID, UNGROUPED_FILTER_ID } from '../constants/groups';
-import { getAppContentTop } from '../constants/layout';
+import { APP_NAV_HEIGHT, getAppContentTop, PAGE_GUTTER } from '../constants/layout';
 import { SCHEDULE_FILTER_ID } from '../constants/templates';
 import { APP_TEXT } from '../constants/typography';
 import { useCurrentTime } from '../hooks/use-current-time';
@@ -24,7 +27,8 @@ import type { DisplayEvent } from '../types/display-event';
 import type { Group } from '../types/group';
 import type { MeetingTemplate } from '../types/template';
 import { cn } from '../utils/cn';
-import { sortEventsByDeparture } from '../utils/events';
+import { formatEventDateLabel } from '../utils/date';
+import { isFutureEvent, sortEventsByDeparture } from '../utils/events';
 import { getGroup } from '../utils/groups';
 import { getNextRecurringEvents } from '../utils/templates';
 
@@ -32,19 +36,26 @@ type HomeScreenProps = {
   groups: Group[];
   events: DisplayEvent[];
   templates: MeetingTemplate[];
+  remindersExpanded: boolean;
+  onCalendarPress: () => void;
   onAddPress: () => void;
   onEventPress: (event: DisplayEvent) => void;
   onSettingsPress: () => void;
+  onToggleReminders: () => void;
 };
 
 export function HomeScreen({
   groups,
   events,
   templates,
+  remindersExpanded,
+  onCalendarPress,
   onAddPress,
   onEventPress,
   onSettingsPress,
+  onToggleReminders,
 }: HomeScreenProps) {
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useAppReducedMotion();
   const { width } = useWindowDimensions();
@@ -61,15 +72,28 @@ export function HomeScreen({
     [currentTime, templates],
   );
   const displayEvents = useMemo(
-    () => [...events, ...recurringEvents],
-    [events, recurringEvents],
+    () => [
+      ...events.filter((event) => event.kind !== 'reminder' && isFutureEvent(event, currentTime)),
+      ...recurringEvents,
+    ],
+    [events, recurringEvents, currentTime],
+  );
+  const reminders = useMemo(
+    () =>
+      sortEventsByDeparture(
+        events.filter(
+          (event) =>
+            event.kind === 'reminder' && isFutureEvent(event, currentTime),
+        ),
+      ),
+    [currentTime, events],
   );
   const sortedEvents = useMemo(
     () => sortEventsByDeparture(displayEvents),
     [displayEvents],
   );
   const showSchedule = recurringEvents.length > 0;
-  const isEmpty = displayEvents.length === 0;
+  const isEmpty = displayEvents.length === 0 && reminders.length === 0;
   const groupIds = useMemo(
     () => new Set(groups.map((group) => group.id)),
     [groups],
@@ -152,7 +176,9 @@ export function HomeScreen({
       <Animated.ScrollView
         contentContainerStyle={{
           flexGrow: 1,
-          paddingBottom: Math.max(insets.bottom + 30, 44),
+          paddingBottom: isEmpty
+            ? Math.max(insets.bottom + 30, 44)
+            : insets.bottom + APP_NAV_HEIGHT + 2 * PAGE_GUTTER,
           paddingTop: getAppContentTop(insets.top),
         }}
         onScroll={scrollHandler}
@@ -187,50 +213,150 @@ export function HomeScreen({
                     'max-w-[280px] text-center text-muted',
                   )}
                 >
-                  У вас нет активных встреч,{'\n'}создайте новую
+                  Создайте первую встречу{'\n'}или напоминание
                 </Text>
               </MotionView>
             </>
           ) : (
             <>
-              <CountdownCard event={sortedEvents[0]} />
-              <View className="mt-[18px] border-y-[1.5px] border-divider py-3">
-                <GroupFilter
-                  counts={groupCounts}
-                  groups={groups}
-                  onChange={setSelectedGroup}
-                  showSchedule={showSchedule}
-                  showUngrouped={showUngrouped}
-                  value={selectedGroup}
-                />
-              </View>
-              {visibleEvents.length > 0 ? (
-                <View className="mt-[18px] gap-[18px]">
-                  {visibleEvents.map((event) => (
-                    <MotionView key={event.id}>
-                      <EventCard
-                        compact={isNarrow}
-                        currentDate={currentTime}
-                        event={event}
-                        group={getGroup(groups, event.groupId)}
-                        onPress={() => onEventPress(event)}
-                      />
-                    </MotionView>
-                  ))}
-                </View>
-              ) : (
-                <MotionView className="mt-[18px] min-h-[150px] items-center justify-center px-6">
-                  <Text
-                    className={cn(APP_TEXT.medium, 'text-center text-muted')}
+              {sortedEvents.length > 0 && (
+                <CountdownCard event={sortedEvents[0]} />
+              )}
+              {reminders.length > 0 && (
+                <View className={cn(sortedEvents.length > 0 && 'mt-[18px]')}>
+                  <MotionPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Напоминания, количество: ${reminders.length}`}
+                    accessibilityState={{ expanded: remindersExpanded }}
+                    accessibilityHint={
+                      remindersExpanded
+                        ? 'Свернуть список'
+                        : 'Развернуть список'
+                    }
+                    className="min-h-[44px] flex-row items-center justify-between gap-3"
+                    onPress={onToggleReminders}
                   >
-                    В этой группе пока нет встреч
-                  </Text>
-                </MotionView>
+                    <Text className={cn(APP_TEXT.large, 'flex-1 text-ink')}>
+                      Напоминания
+                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <Text
+                        className={cn(
+                          APP_TEXT.mediumStrong,
+                          'text-muted tabular-nums',
+                        )}
+                      >
+                        {reminders.length}
+                      </Text>
+                      <Svg width={16} height={16} viewBox="0 0 16 16">
+                        <Path
+                          d={
+                            remindersExpanded ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'
+                          }
+                          fill="none"
+                          stroke={colors.ink}
+                          strokeWidth={1.75}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </Svg>
+                    </View>
+                  </MotionPressable>
+                  {remindersExpanded && (
+                    <View className="mt-2 gap-3">
+                      {reminders.map((reminder) => (
+                        <MotionPressable
+                          key={reminder.id}
+                          accessibilityRole="button"
+                          className="min-h-[68px] flex-row items-center gap-3 rounded-[18px] border-[1.5px] border-outline bg-canvas px-4 py-3"
+                          onPress={() => onEventPress(reminder)}
+                        >
+                          <View className="flex-1">
+                            <Text
+                              className={cn(APP_TEXT.mediumStrong, 'text-ink')}
+                              numberOfLines={2}
+                            >
+                              {reminder.place}
+                            </Text>
+                            {reminder.detail && (
+                              <Text
+                                className={cn(
+                                  APP_TEXT.small,
+                                  'mt-1 text-muted',
+                                )}
+                                numberOfLines={1}
+                              >
+                                {reminder.detail}
+                              </Text>
+                            )}
+                          </View>
+                          <View className="items-end">
+                            <Text
+                              className={cn(
+                                APP_TEXT.large,
+                                'text-ink tabular-nums',
+                              )}
+                            >
+                              {reminder.arrivalTime}
+                            </Text>
+                            <Text className={cn(APP_TEXT.small, 'text-muted')}>
+                              {formatEventDateLabel(
+                                reminder.eventDate,
+                                currentTime,
+                              )}
+                            </Text>
+                          </View>
+                        </MotionPressable>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              )}
+              {sortedEvents.length > 0 && (
+                <>
+                  <View className="mt-[18px] border-y-[1.5px] border-divider py-3">
+                    <GroupFilter
+                      counts={groupCounts}
+                      groups={groups}
+                      onChange={setSelectedGroup}
+                      showSchedule={showSchedule}
+                      showUngrouped={showUngrouped}
+                      value={selectedGroup}
+                    />
+                  </View>
+                  {visibleEvents.length > 0 ? (
+                    <View className="mt-[18px] gap-[18px]">
+                      {visibleEvents.map((event) => (
+                        <MotionView key={event.id}>
+                          <EventCard
+                            compact={isNarrow}
+                            currentDate={currentTime}
+                            event={event}
+                            group={getGroup(groups, event.groupId)}
+                            onPress={() => onEventPress(event)}
+                          />
+                        </MotionView>
+                      ))}
+                    </View>
+                  ) : (
+                    <MotionView className="mt-[18px] min-h-[150px] items-center justify-center px-6">
+                      <Text
+                        className={cn(
+                          APP_TEXT.medium,
+                          'text-center text-muted',
+                        )}
+                      >
+                        В этой группе пока нет встреч
+                      </Text>
+                    </MotionView>
+                  )}
+                </>
               )}
             </>
           )}
         </View>
       </Animated.ScrollView>
+      <CalendarShortcut onPress={onCalendarPress} />
       <AppNavigationIsland
         collapseProgress={navigationCollapseProgress}
         onAddPress={onAddPress}

@@ -2,6 +2,7 @@ export type AlarmStage =
   | 'preparation'
   | 'midpoint'
   | 'departure'
+  | 'reminder'
   | 'test';
 
 export type AlarmAction = 'acknowledge' | 'snooze' | 'left';
@@ -35,6 +36,7 @@ export type ScheduledNotificationPlan = {
   preparationNotificationId?: string;
   midpointNotificationId?: string;
   departureNotificationId?: string;
+  reminderNotificationId?: string;
 };
 
 export type NotificationStorageState = {

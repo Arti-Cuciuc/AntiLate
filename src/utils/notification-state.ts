@@ -12,7 +12,7 @@ export function normalizeNotificationState(value: unknown): NotificationStorageS
       (plan.channelId !== undefined && typeof plan.channelId !== 'string') ||
       !['event', 'recurring'].includes(plan.source) ||
       !Number.isFinite(plan.departureTimestamp) ||
-      ['preparationNotificationId', 'midpointNotificationId', 'departureNotificationId',
+      ['preparationNotificationId', 'midpointNotificationId', 'departureNotificationId', 'reminderNotificationId',
         'recurringTemplateId', 'templateFingerprint'].some(key => {
           const field = plan[key as keyof ScheduledNotificationPlan];
           return field !== undefined && typeof field !== 'string';

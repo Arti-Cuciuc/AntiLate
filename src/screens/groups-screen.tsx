@@ -1,5 +1,5 @@
 import { useTheme } from '../components/theme-provider';
-import { useRef, useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Keyboard,
@@ -34,8 +34,8 @@ type GroupsScreenProps = {
 export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const scrollViewRef = useRef<ScrollView>(null);
-  const groupInputRefs = useRef<Record<string, TextInput | null>>({});
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const groupInputRefs = useRef<Record<string, ComponentRef<typeof TextInput> | null>>({});
   const groupOffsets = useRef<Record<string, number>>({});
   const [drafts, setDrafts] = useState(() =>
     groups.map((group) => ({ ...group })),

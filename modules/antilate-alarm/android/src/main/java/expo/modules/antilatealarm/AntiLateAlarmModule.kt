@@ -32,6 +32,11 @@ class AntiLateAlarmModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("AntiLateAlarm")
 
+    AsyncFunction("updateRouteWidget") { schedule: String ->
+      context?.let { RouteWidget.save(it, schedule) }
+      Unit
+    }
+
     Function("hasVibrator") {
       getVibrator()?.hasVibrator() == true
     }

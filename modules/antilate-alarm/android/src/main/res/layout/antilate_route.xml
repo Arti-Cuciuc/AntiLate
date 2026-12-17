@@ -1,0 +1,43 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/route_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_vertical"
+    android:paddingLeft="14dp" android:paddingRight="14dp" android:background="@drawable/route_card">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/route_place" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="AntiLate" android:textSize="18sp" android:textStyle="bold"
+            android:textColor="#FFFDFC" android:maxLines="1" android:ellipsize="end" />
+        <ImageView android:id="@+id/route_status" android:layout_width="9dp" android:layout_height="9dp"
+            android:layout_marginStart="6dp" android:layout_marginEnd="5dp" />
+        <Chronometer android:id="@+id/route_timer" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="12sp" android:textColor="#FFFDFC" />
+        <TextView android:id="@+id/route_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="12sp" android:textColor="#FFFDFC" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/route_steps" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:layout_marginTop="14dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingLeft="24dp" android:paddingRight="24dp">
+            <ImageView android:id="@+id/route_node0" android:layout_width="14dp" android:layout_height="14dp" />
+            <ImageView android:id="@+id/route_line0" android:layout_width="0dp" android:layout_height="2dp" android:layout_weight="1" />
+            <ImageView android:id="@+id/route_node1" android:layout_width="14dp" android:layout_height="14dp" />
+            <ImageView android:id="@+id/route_line1" android:layout_width="0dp" android:layout_height="2dp" android:layout_weight="1" />
+            <ImageView android:id="@+id/route_node2" android:layout_width="14dp" android:layout_height="14dp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp">
+            <LinearLayout android:layout_width="62dp" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+                <TextView android:id="@+id/route_time0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="17sp" android:textStyle="bold" android:textColor="#FFFDFC" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Сборы" android:textSize="12sp" android:textColor="#CBC7C3" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+                <TextView android:id="@+id/route_time1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="17sp" android:textStyle="bold" android:textColor="#FFFDFC" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Выход" android:textSize="12sp" android:textColor="#CBC7C3" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="62dp" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+                <TextView android:id="@+id/route_time2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="17sp" android:textStyle="bold" android:textColor="#FFFDFC" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="На месте" android:textSize="12sp" android:textColor="#CBC7C3" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

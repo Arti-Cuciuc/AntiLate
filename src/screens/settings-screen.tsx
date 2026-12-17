@@ -1,3 +1,4 @@
+import { BackButton } from '../components/back-button';
 import { useTheme } from '../components/theme-provider';
 import { THEME_LABELS } from '../constants/theme';
 import { ScrollView, Text, View } from 'react-native';
@@ -7,6 +8,10 @@ import { MotionPressable as Pressable } from '../components/motion/motion-pressa
 import { APP_TEXT } from '../constants/typography';
 import { cn } from '../utils/cn';
 
+import { expo } from '../../app.json';
+import { MAX_GROUPS } from '../constants/groups';
+import { MAX_TEMPLATES } from '../constants/templates';
+
 type SettingsScreenProps = {
   onBack: () => void;
   onAboutPress: () => void;
@@ -14,34 +19,31 @@ type SettingsScreenProps = {
   onGroupsPress: () => void;
   onNotificationsPress: () => void;
   onTemplatesPress: () => void;
-  notificationsReady: boolean;
+  notificationStatus: string;
+  groupCount: number;
+  templateCount: number;
 };
 
 const SETTINGS_ITEMS = [
   {
     id: 'groups',
     title: 'Группы',
-    description: 'Названия и цвета для сортировки',
   },
   {
     id: 'templates',
     title: 'Шаблоны встреч',
-    description: 'Быстрое создание планов',
   },
   {
     id: 'notifications',
     title: 'Уведомления',
-    description: 'Полный экран, вибрация и точное время',
   },
   {
     id: 'theme',
     title: 'Тема',
-    description: 'Оформление приложения',
   },
   {
     id: 'about',
     title: 'О приложении',
-    description: 'Версия и информация',
   },
 ] as const;
 
@@ -52,10 +54,19 @@ export function SettingsScreen({
   onGroupsPress,
   onNotificationsPress,
   onTemplatesPress,
-  notificationsReady,
+  notificationStatus,
+  groupCount,
+  templateCount,
 }: SettingsScreenProps) {
   const { colors, preference } = useTheme();
   const insets = useSafeAreaInsets();
+  const values = {
+    groups: groupCount + ' из ' + MAX_GROUPS,
+    templates: templateCount + ' из ' + MAX_TEMPLATES,
+    notifications: notificationStatus,
+    theme: THEME_LABELS[preference],
+    about: expo.version,
+  };
 
   return (
     <View className="flex-1 bg-paper">
@@ -72,37 +83,16 @@ export function SettingsScreen({
             <Text className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}>
               Настройки
             </Text>
-            <Pressable
-              accessibilityLabel="Вернуться на главный экран"
-              accessibilityRole="button"
-              className="h-[45px] w-[45px] items-center justify-center rounded-[22.5px] border-[2.5px] border-outline"
-              onPress={onBack}
-            >
-              <Text
-                className="-mt-0.5 font-manrope text-[24px] leading-7 text-ink"
-                style={{ includeFontPadding: false }}
-              >
-                ←
-              </Text>
-            </Pressable>
+            <BackButton onPress={onBack} />
           </View>
 
           <View className="mt-7 overflow-hidden rounded-[24px] border-[2.5px] border-outline bg-canvas">
             {SETTINGS_ITEMS.map((item, index) => {
-              const isEnabled =
-                item.id === 'groups' ||
-                item.id === 'templates' ||
-                item.id === 'notifications' ||
-                item.id === 'about' ||
-                item.id === 'theme';
-
               return (
                 <Pressable
-                  accessibilityLabel={item.title}
+                  accessibilityLabel={item.title + ', ' + values[item.id]}
                   accessibilityRole="button"
-                  accessibilityState={{ disabled: !isEnabled }}
-                  className="h-[76px] flex-row items-center justify-between px-[18px]"
-                  disabled={!isEnabled}
+                  className="min-h-[62px] flex-row items-center gap-2 px-[18px] py-3"
                   key={item.title}
                   onPress={
                     item.id === 'groups'
@@ -124,18 +114,19 @@ export function SettingsScreen({
                       : undefined
                   }
                 >
-                  <View className="flex-1 pr-4">
-                    <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                      {item.title}
-                    </Text>
-                    <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                      {item.id === 'notifications' && !notificationsReady
-                        ? 'Требуется настройка разрешений'
-                        : item.id === 'theme'
-                          ? THEME_LABELS[preference]
-                          : item.description}
-                    </Text>
-                  </View>
+                  <Text
+                    className={cn(APP_TEXT.mediumStrong, 'flex-1 text-ink')}
+                  >
+                    {item.title}
+                  </Text>
+                  <Text
+                    className={cn(
+                      APP_TEXT.medium,
+                      'max-w-[50%] text-right text-muted',
+                    )}
+                  >
+                    {values[item.id]}
+                  </Text>
                   <Text className="font-manrope text-[22px] text-placeholder">
                     ›
                   </Text>

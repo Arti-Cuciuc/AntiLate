@@ -1,7 +1,4 @@
-import type {
-  MeetingTemplate,
-  TemplateWeekday,
-} from '../types/template';
+import type { MeetingTemplate, TemplateWeekday } from '../types/template';
 import type {
   DisplayEvent,
   RecurringDisplayEvent,
@@ -9,10 +6,7 @@ import type {
 import { addDays, toLocalDateId } from './date';
 import { formatMinutes, parseTime } from './time';
 
-export const TEMPLATE_WEEKDAY_SHORT_LABELS: Record<
-  TemplateWeekday,
-  string
-> = {
+export const TEMPLATE_WEEKDAY_SHORT_LABELS: Record<TemplateWeekday, string> = {
   1: 'Пн',
   2: 'Вт',
   3: 'Ср',
@@ -22,10 +16,7 @@ export const TEMPLATE_WEEKDAY_SHORT_LABELS: Record<
   7: 'Вс',
 };
 
-export const TEMPLATE_WEEKDAY_FULL_LABELS: Record<
-  TemplateWeekday,
-  string
-> = {
+export const TEMPLATE_WEEKDAY_FULL_LABELS: Record<TemplateWeekday, string> = {
   1: 'Понедельник',
   2: 'Вторник',
   3: 'Среда',
@@ -90,69 +81,94 @@ export function getRecurringWeekdaysLabel(
     .join(', ');
 }
 
-export function getNextRecurringEvent(
+// A moved occurrence keeps its original date as its key, even if another
+// occurrence already exists on the destination day.
+export function recurringOnDay(
   template: MeetingTemplate,
-  now = new Date(),
-): RecurringDisplayEvent | null {
-  const arrivalTime = template.arrivalTime;
-  const arrivalMinutes = arrivalTime ? parseTime(arrivalTime) : null;
-  const recurrenceWeekdays = Array.isArray(template.recurrence?.weekdays)
-    ? template.recurrence.weekdays
-    : [];
-
+  day: Date,
+): RecurringDisplayEvent[] {
+  const { arrivalTime, recurrence, calendarMoves = {} } = template;
   if (
-    !template.recurrence?.isEnabled ||
+    !recurrence?.isEnabled ||
     !arrivalTime ||
-    arrivalMinutes === null ||
-    recurrenceWeekdays.length === 0 ||
-    !recurrenceWeekdays.every(isTemplateWeekday) ||
+    parseTime(arrivalTime) === null ||
+    !Array.isArray(recurrence.weekdays) ||
+    !recurrence.weekdays.length ||
+    !recurrence.weekdays.every(isTemplateWeekday) ||
     !hasValidDuration(template.travelMinutes) ||
     !hasValidDuration(template.preparationMinutes)
-  ) {
-    return null;
-  }
+  )
+    return [];
 
-  const normalizedWeekdays = getNormalizedWeekdays(recurrenceWeekdays);
-
-  for (let offset = 0; offset <= 7; offset += 1) {
-    const eventDay = addDays(now, offset);
-
-    if (!normalizedWeekdays.includes(getLocalWeekday(eventDay))) {
-      continue;
-    }
-
-    const arrivalDate = new Date(
-      eventDay.getFullYear(),
-      eventDay.getMonth(),
-      eventDay.getDate(),
-      Math.floor(arrivalMinutes / 60),
-      arrivalMinutes % 60,
-      0,
-      0,
-    );
-
-    if (arrivalDate.getTime() <= now.getTime()) {
-      continue;
-    }
-
-    const eventDate = toLocalDateId(arrivalDate);
-
-    return {
-      id: `recurring:${template.id}:${eventDate}`,
+  const weekdays = getNormalizedWeekdays(recurrence.weekdays);
+  const eventDate = toLocalDateId(day);
+  const occurrences: RecurringDisplayEvent[] = [];
+  function append(originalDate: string, time: string) {
+    if (template.skippedDates?.[originalDate]) return;
+    const minutes = parseTime(time);
+    if (minutes === null) return;
+    const durationMinutes = template.calendarDurations?.[originalDate];
+    const override = calendarMoves[originalDate];
+    const travelMinutes = override?.travelMinutes ?? template.travelMinutes;
+    occurrences.push({
+      ...(durationMinutes ? { durationMinutes } : {}),
+      id: `recurring:${template.id}:${originalDate}`,
       place: template.place,
       detail: template.detail,
+      originalDate,
       eventDate,
-      arrivalTime,
-      leaveTime: formatMinutes(arrivalMinutes - template.travelMinutes),
-      travelMinutes: template.travelMinutes,
-      preparationMinutes: template.preparationMinutes,
+      arrivalTime: time,
+      leaveTime: formatMinutes(minutes - travelMinutes),
+      travelMinutes,
+      preparationMinutes: override?.preparationMinutes ?? template.preparationMinutes,
       state: 'planned',
       groupId: template.groupId,
       recurringTemplateId: template.id,
-      recurrenceWeekdays: normalizedWeekdays,
-    };
+      recurrenceWeekdays: weekdays,
+    });
   }
+  if (weekdays.includes(getLocalWeekday(day)) && !calendarMoves[eventDate]) {
+    append(eventDate, arrivalTime);
+  }
+  for (const [original, slot] of Object.entries(calendarMoves)) {
+    if (slot.eventDate !== eventDate) continue;
+    const [year, month, date] = original.split('-').map(Number);
+    if (weekdays.includes(getLocalWeekday(new Date(year, month - 1, date))))
+      append(original, slot.arrivalTime);
+  }
+  return occurrences.sort((a, b) => a.arrivalTime.localeCompare(b.arrivalTime));
+}
 
+export function getNextRecurringEvent(
+  template: MeetingTemplate,
+  now = new Date(),
+  byDeparture = false,
+): RecurringDisplayEvent | null {
+  if (!template.recurrence?.isEnabled || !template.recurrence.weekdays?.length)
+    return null;
+  // Each exception can skip at most one more occurrence of a weekly series.
+  const today = toLocalDateId(now);
+  const horizon =
+    7 *
+    (1 +
+      Object.keys(template.skippedDates ?? {}).filter((day) => day >= today).length +
+      Object.keys(template.calendarMoves ?? {}).filter((day) => day >= today)
+        .length);
+  for (let offset = 0; offset <= horizon; offset++) {
+    const day = addDays(now, offset);
+    for (const occurrence of recurringOnDay(template, day)) {
+      const minutes = parseTime(occurrence.arrivalTime)!;
+      const arrival = new Date(
+        day.getFullYear(),
+        day.getMonth(),
+        day.getDate(),
+        0,
+        minutes,
+      );
+      const cutoff = byDeparture ? occurrence.travelMinutes * 60_000 : 0;
+      if (arrival.getTime() - cutoff > now.getTime()) return occurrence;
+    }
+  }
   return null;
 }
 

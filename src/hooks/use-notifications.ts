@@ -52,6 +52,7 @@ export function useNotifications({
   const [capabilities, setCapabilities] =
     useState<NotificationCapabilities>(INITIAL_CAPABILITIES);
   const [isRefreshing, setIsRefreshing] = useState(true);
+  const [resumeCount, setResumeCount] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const errorReported = useRef(false);
   const reportError = useCallback(() => {
@@ -104,6 +105,7 @@ export function useNotifications({
     const unsubscribeNotifee = subscribeToForegroundNotificationEvents(reportError);
     const appStateSubscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
+        setResumeCount(count => count + 1);
         void refresh().catch(reportError);
         void loadNotificationState().then((storedState) => {
           if (isMounted) {
@@ -143,6 +145,7 @@ export function useNotifications({
     capabilities.channelEnabled,
     capabilities.exactAlarmsEnabled,
     capabilities.notificationsEnabled,
+    resumeCount,
     events,
     isHydrated,
     soundEnabled,

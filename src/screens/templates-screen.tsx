@@ -128,12 +128,11 @@ export function TemplatesScreen({
                           >
                             {template.name}
                           </Text>
-                          <Text
-                            className={cn(APP_TEXT.medium, 'mt-1 text-muted')}
-                            numberOfLines={1}
-                          >
-                            {template.place}
-                          </Text>
+                          {template.place.trim().toLowerCase() !== template.name.trim().toLowerCase() && (
+                            <Text className={cn(APP_TEXT.medium, 'mt-1 text-muted')} numberOfLines={1}>
+                              {template.place}
+                            </Text>
+                          )}
                         </View>
                         <Text className="-mt-1 font-manrope text-[22px] text-placeholder">
                           ›

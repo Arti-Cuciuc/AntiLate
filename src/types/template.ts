@@ -14,6 +14,15 @@ export type MeetingTemplate = {
   travelMinutes: number;
   preparationMinutes: number;
   groupId: string | null;
+  skippedDates?: Record<string, true>;
+  calendarMoves?: Record<string, {
+    eventDate: string;
+    arrivalTime: string;
+    travelMinutes?: number;
+    preparationMinutes?: number;
+  }>;
+  calendarDurations?: Record<string, number>;
   recurrence: TemplateRecurrence;
   createdAt: number;
+  historySince?: number;
 };

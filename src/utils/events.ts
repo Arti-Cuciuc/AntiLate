@@ -4,6 +4,23 @@ import { formatMinutes, parseTime } from './time';
 
 export const DEFAULT_PREPARATION_MINUTES = 30;
 
+export function durationFields(minutes: unknown) {
+  return typeof minutes === 'number' && Number.isInteger(minutes) && minutes > 0 && minutes <= 1440
+    ? { durationMinutes: minutes } : {};
+}
+
+// Calendar blocks remain visible until their end. Alarms and home use the start.
+export function isCalendarActive(event: PlannedEvent, now = new Date()) {
+  if (event.archivedRepeat) return false;
+  if (event.kind === 'reminder') return isFutureEvent(event, now);
+  if (!isValidLocalDateId(event.eventDate)) return false;
+  const start = parseTime(event.arrivalTime);
+  if (start === null) return false;
+  const day = toLocalDateId(now);
+  return event.eventDate > day || (event.eventDate === day &&
+    start + (event.durationMinutes ?? 60) > now.getHours() * 60 + now.getMinutes());
+}
+
 export function normalizePlannedEvent(value: unknown): PlannedEvent | null {
   if (!value || typeof value !== 'object') {
     return null;
@@ -13,8 +30,16 @@ export function normalizePlannedEvent(value: unknown): PlannedEvent | null {
     categoryId?: unknown;
     cardTheme?: unknown;
   };
+  const isReminder = event.kind === 'reminder';
+  const hasValidPreparationMinutes = isReminder
+    ? event.preparationMinutes === 0
+    : event.preparationMinutes === undefined ||
+      (Number.isInteger(event.preparationMinutes) &&
+        event.preparationMinutes > 0 &&
+        event.preparationMinutes <= 720);
 
   const isValidEvent =
+    (event.kind === undefined || event.kind === 'meeting' || isReminder) &&
     typeof event.id === 'string' &&
     event.id.trim().length > 0 &&
     typeof event.place === 'string' &&
@@ -25,13 +50,9 @@ export function normalizePlannedEvent(value: unknown): PlannedEvent | null {
     typeof event.leaveTime === 'string' &&
     typeof event.travelMinutes === 'number' &&
     Number.isInteger(event.travelMinutes) &&
-    event.travelMinutes > 0 &&
+    (isReminder ? event.travelMinutes === 0 : event.travelMinutes > 0) &&
     event.travelMinutes <= 720 &&
-    (event.preparationMinutes === undefined ||
-      (typeof event.preparationMinutes === 'number' &&
-        Number.isInteger(event.preparationMinutes) &&
-        event.preparationMinutes > 0 &&
-        event.preparationMinutes <= 720)) &&
+    hasValidPreparationMinutes &&
     (event.state === 'active' || event.state === 'planned') &&
     (event.groupId === undefined ||
       event.groupId === null ||
@@ -55,6 +76,9 @@ export function normalizePlannedEvent(value: unknown): PlannedEvent | null {
   const groupId = storedGroupId || null;
 
   return {
+    ...durationFields(event.durationMinutes),
+    ...(event.archivedRepeat === true ? { archivedRepeat: true } : {}),
+    ...(event.kind ? { kind: event.kind } : {}),
     id: event.id!,
     place: event.place!,
     detail: typeof event.detail === 'string' ? event.detail : undefined,
@@ -70,6 +94,7 @@ export function normalizePlannedEvent(value: unknown): PlannedEvent | null {
 }
 
 export function isFutureEvent(event: PlannedEvent, now = new Date()) {
+  if (event.archivedRepeat) return false;
   if (!isValidLocalDateId(event.eventDate)) {
     return false;
   }

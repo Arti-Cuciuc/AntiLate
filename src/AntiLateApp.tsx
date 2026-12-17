@@ -1,8 +1,24 @@
-import { useEffect, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, BackHandler, Linking, View } from 'react-native';
+import { syncRouteWidget } from '../modules/antilate-alarm/src';
+import { widgetSchedule } from './utils/route';
 
 import { ScreenTransition } from './components/motion/screen-transition';
 import { StorageErrorModal } from './components/storage-error-modal';
+import { moveEvent, moveOccurrence } from './utils/calendar-move';
+import { isFutureEvent } from './utils/events';
+import { initialCalendarScroll } from './utils/calendar-grid';
+import { CalendarScreen } from './screens/calendar-screen';
+import { usePersistedCollection } from './hooks/use-persisted-collection';
+import { loadNotes, saveNotes } from './storage/calendar-notes';
+import { addDays, toLocalDateId } from './utils/date';
+import {
+  localDay,
+  type CalendarSpan,
+  type CalendarSlot,
+  type CalendarItem,
+} from './utils/calendar';
+import type { DisplayEvent } from './types/display-event';
 import { useEvents } from './hooks/useEvents';
 import { useGroups } from './hooks/use-groups';
 import { useNotifications } from './hooks/use-notifications';
@@ -20,10 +36,14 @@ import {
   type TemplateFormDraft,
 } from './screens/template-form-screen';
 import { TemplatesScreen } from './screens/templates-screen';
+import { ScheduleChangesScreen } from './screens/schedule-changes-screen';
 import type { PlannedEvent } from './types/event';
 import type { Group } from './types/group';
 
+const DEFAULT_CALENDAR_SPAN: CalendarSpan = 5;
+
 type AppScreen =
+  | 'calendar'
   | 'home'
   | 'add'
   | 'edit'
@@ -33,10 +53,12 @@ type AppScreen =
   | 'notifications'
   | 'template-add'
   | 'template-edit'
+  | 'schedule-changes'
   | 'appearance'
   | 'about';
 
 export function AntiLateApp() {
+  const templateState = useTemplates();
   const {
     groups,
     isHydrated: areGroupsHydrated,
@@ -51,7 +73,7 @@ export function AntiLateApp() {
     unassignDeletedGroups,
     updateEvent,
     storage: eventStorage,
-  } = useEvents();
+  } = useEvents(templateState.templates, templateState.isHydrated);
   const {
     addTemplate,
     deleteTemplate,
@@ -60,17 +82,38 @@ export function AntiLateApp() {
     unassignDeletedGroups: unassignDeletedTemplateGroups,
     updateTemplate,
     storage: templateStorage,
-  } = useTemplates();
+  } = templateState;
+  useEffect(() => {
+    if (!areEventsHydrated || !areTemplatesHydrated) return;
+    const refresh = () => syncRouteWidget(() => widgetSchedule(events, templates));
+    refresh();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => listener.remove();
+  }, [areEventsHydrated, areTemplatesHydrated, events, templates]);
   const [screen, setScreen] = useState<AppScreen>('home');
+  const notes = usePersistedCollection(loadNotes, saveNotes);
+  const [calendarSpan, setCalendarSpan] = useState<CalendarSpan>(DEFAULT_CALENDAR_SPAN);
+  const calendarScroll = useRef(initialCalendarScroll());
+  const [calendarDay, setCalendarDay] = useState(() => new Date());
+  const [origin, setOrigin] = useState<'home' | 'calendar'>('home');
+  const [addForm, setAddForm] = useState<{
+    initialKind: 'meeting' | 'reminder';
+    revision: number;
+    slot?: CalendarSlot;
+  }>({ initialKind: 'meeting', revision: 0 });
+  const [remindersExpanded, setRemindersExpanded] = useState(true);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [originalDate, setOriginalDate] = useState<string>();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
     null,
   );
   const [templateReturnScreen, setTemplateReturnScreen] = useState<
-    'home' | 'templates'
+    'home' | 'calendar' | 'templates'
   >('templates');
   const [notificationsReturnScreen, setNotificationsReturnScreen] = useState<
-    'home' | 'settings'
+    'home' | 'calendar' | 'settings'
   >('settings');
   const notificationController = useNotifications({
     events,
@@ -83,6 +126,42 @@ export function AntiLateApp() {
     notificationController.capabilities.exactAlarmsEnabled &&
     notificationController.capabilities.fullScreenEnabled &&
     notificationController.capabilities.channelEnabled;
+
+  useEffect(() => {
+    let receivedLiveLink = false;
+    let mounted = true;
+
+    const openReminder = (url: string | null) => {
+      if (url !== 'antilate://new-reminder') return;
+
+      setOrigin('home');
+      setAddForm(({ revision }) => ({
+        initialKind: 'reminder',
+        revision: revision + 1,
+      }));
+      setSelectedEventId(null);
+      setSelectedTemplateId(null);
+      setScreen('add');
+    };
+
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      if (url !== 'antilate://new-reminder') return;
+      receivedLiveLink = true;
+      openReminder(url ?? null);
+    });
+    void Linking.getInitialURL()
+      .then((url) => {
+        if (mounted && !receivedLiveLink) openReminder(url ?? null);
+      })
+      .catch(() => {
+        // An unavailable launch URL leaves the app on its normal entry screen.
+      });
+
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (screen === 'home') {
@@ -104,16 +183,18 @@ export function AntiLateApp() {
               ? notificationsReturnScreen
               : screen === 'template-add'
                 ? 'templates'
-                : screen === 'template-edit'
+                : screen === 'template-edit' || screen === 'schedule-changes'
                   ? templateReturnScreen
-                  : 'home',
+                  : screen === 'add' || screen === 'edit'
+                    ? origin
+                    : 'home',
         );
         return true;
       },
     );
 
     return () => subscription.remove();
-  }, [notificationsReturnScreen, screen, templateReturnScreen]);
+  }, [origin, notificationsReturnScreen, screen, templateReturnScreen]);
 
   const returnHome = () => {
     setSelectedEventId(null);
@@ -121,23 +202,90 @@ export function AntiLateApp() {
     setScreen('home');
   };
 
+  function showCalendarDate(day: string) {
+    const first = calendarDay;
+    if (
+      day < toLocalDateId(first) ||
+      day >= toLocalDateId(addDays(first, calendarSpan))
+    ) {
+      setCalendarDay(localDay(day));
+    }
+  }
+
+  function moveItem(item: CalendarItem, slot: CalendarSlot) {
+    if (item.kind === 'note') {
+      notes.setItems((items) =>
+        items.map((n) => (n.id === item.id ? { ...n, ...slot } : n)),
+      );
+    } else if (item.recurringTemplateId && item.originalDate) {
+      const template = templates.find((t) => t.id === item.recurringTemplateId);
+      if (template)
+        updateTemplate(moveOccurrence(template, item.originalDate, slot));
+    } else {
+      updateEvent(moveEvent(item, slot));
+    }
+  }
+
+  function resizeItem(item: CalendarItem, durationMinutes: number) {
+    if (item.kind === 'note') {
+      notes.setItems((items) =>
+        items.map((n) => (n.id === item.id ? { ...n, durationMinutes } : n)),
+      );
+    } else if (item.recurringTemplateId && item.eventDate) {
+      const template = templates.find((t) => t.id === item.recurringTemplateId);
+      if (template) {
+        updateTemplate({
+          ...template,
+          calendarDurations: {
+            ...template.calendarDurations,
+            [item.originalDate ?? item.eventDate]: durationMinutes,
+          },
+        });
+      }
+    } else {
+      updateEvent({ ...item, durationMinutes });
+    }
+  }
+
+  const finishEvent = (event?: PlannedEvent) => {
+    setSelectedEventId(null);
+    if (origin === 'calendar' && event?.eventDate)
+      showCalendarDate(event.eventDate);
+    setScreen(origin);
+  };
+
+  function editEvent(event: DisplayEvent) {
+    setOrigin(screen === 'calendar' ? 'calendar' : 'home');
+    if (event.recurringTemplateId) {
+      setSelectedTemplateId(event.recurringTemplateId);
+      setOriginalDate(event.originalDate);
+      setTemplateReturnScreen(screen === 'calendar' ? 'calendar' : 'home');
+      setScreen(isFutureEvent(event) ? 'schedule-changes' : 'template-edit');
+    } else {
+      setSelectedEventId(event.id);
+      setScreen('edit');
+    }
+  }
+
   const handleAddEvent = (event: PlannedEvent) => {
     addEvent(event);
 
     if (notificationController.capabilities.supported && !notificationsReady) {
       setSelectedEventId(null);
       setSelectedTemplateId(null);
-      setNotificationsReturnScreen('home');
+      if (origin === 'calendar' && event.eventDate)
+        showCalendarDate(event.eventDate);
+      setNotificationsReturnScreen(origin);
       setScreen('notifications');
       return;
     }
 
-    returnHome();
+    finishEvent(event);
   };
 
   const handleEditEvent = (event: PlannedEvent) => {
     updateEvent(event);
-    returnHome();
+    finishEvent(event);
   };
 
   const handleDeleteEvent = () => {
@@ -145,7 +293,7 @@ export function AntiLateApp() {
       deleteEvent(selectedEventId);
     }
 
-    returnHome();
+    finishEvent();
   };
 
   const handleSaveGroups = (nextGroups: Group[]) => {
@@ -182,7 +330,7 @@ export function AntiLateApp() {
       return;
     }
 
-    updateTemplate({ ...selectedTemplate, ...draft });
+    updateTemplate({ ...selectedTemplate, ...draft, historySince: Date.now() });
     setSelectedTemplateId(null);
     setScreen(templateReturnScreen);
   };
@@ -202,7 +350,7 @@ export function AntiLateApp() {
   );
 
   const alarm = notificationController.activeAlarm;
-  const stores = [eventStorage, groupStorage, templateStorage];
+  const stores = [eventStorage, groupStorage, templateStorage, notes];
   const loadError = stores.some((store) => store.loadError);
   const saveError = stores.some((store) => store.saveError);
   const storageFeedback = (
@@ -220,7 +368,10 @@ export function AntiLateApp() {
   );
 
   if (
-    (!areEventsHydrated || !areGroupsHydrated || !areTemplatesHydrated) &&
+    (!notes.isHydrated ||
+      !areEventsHydrated ||
+      !areGroupsHydrated ||
+      !areTemplatesHydrated) &&
     !alarm
   ) {
     return <View className="flex-1 bg-paper">{storageFeedback}</View>;
@@ -232,11 +383,50 @@ export function AntiLateApp() {
     activeScreen = (
       <AlarmScreen alarm={alarm} onAction={notificationController.actOnAlarm} />
     );
+  } else if (screen === 'calendar') {
+    activeScreen = (
+      <CalendarScreen
+        selected={calendarDay}
+        span={calendarSpan}
+        onSpan={setCalendarSpan}
+        onMove={moveItem}
+        onResize={resizeItem}
+        scrollState={calendarScroll}
+        onSelect={setCalendarDay}
+        groups={groups}
+        events={events}
+        templates={templates}
+        notes={notes.items}
+        onBack={returnHome}
+        onEdit={editEvent}
+        onCreate={(slot, initialKind) => {
+          setOrigin('calendar');
+          setAddForm(({ revision }) => ({
+            revision: revision + 1,
+            slot,
+            initialKind,
+          }));
+          setScreen('add');
+        }}
+        onSaveNote={(note) =>
+          notes.setItems((items) => [
+            ...items.filter((n) => n.id !== note.id),
+            note,
+          ])
+        }
+        onDeleteNote={(id) =>
+          notes.setItems((items) => items.filter((n) => n.id !== id))
+        }
+      />
+    );
   } else if (screen === 'add') {
     activeScreen = (
       <EventFormScreen
+        key={addForm.revision}
+        slot={addForm.slot}
+        initialKind={addForm.initialKind}
         groups={groups}
-        onBack={returnHome}
+        onBack={() => finishEvent()}
         onSubmit={handleAddEvent}
         templates={templates}
       />
@@ -246,7 +436,7 @@ export function AntiLateApp() {
       <EventFormScreen
         event={selectedEvent}
         groups={groups}
-        onBack={returnHome}
+        onBack={() => finishEvent()}
         onDelete={handleDeleteEvent}
         onSubmit={handleEditEvent}
       />
@@ -254,6 +444,8 @@ export function AntiLateApp() {
   } else if (screen === 'settings') {
     activeScreen = (
       <SettingsScreen
+        groupCount={groups.length}
+        templateCount={templates.length}
         onBack={returnHome}
         onAppearancePress={() => setScreen('appearance')}
         onAboutPress={() => setScreen('about')}
@@ -263,7 +455,11 @@ export function AntiLateApp() {
           setScreen('notifications');
         }}
         onTemplatesPress={() => setScreen('templates')}
-        notificationsReady={notificationsReady}
+        notificationStatus={
+          notificationController.isRefreshing ? 'Проверка…'
+          : !notificationController.capabilities.supported ? 'Недоступны'
+          : notificationsReady ? 'Настроены' : 'Нужны разрешения'
+        }
       />
     );
   } else if (screen === 'groups') {
@@ -317,6 +513,20 @@ export function AntiLateApp() {
         templates={templates}
       />
     );
+  } else if (screen === 'schedule-changes' && selectedTemplate) {
+    activeScreen = (
+      <ScheduleChangesScreen
+        template={selectedTemplate}
+        original={originalDate}
+        onBack={() => setScreen(templateReturnScreen)}
+        onEdit={() => setScreen('template-edit')}
+        onSave={(next) => {
+          updateTemplate(next);
+          setSelectedTemplateId(null);
+          setScreen(templateReturnScreen);
+        }}
+      />
+    );
   } else if (screen === 'template-add') {
     activeScreen = (
       <TemplateFormScreen
@@ -347,25 +557,23 @@ export function AntiLateApp() {
       <HomeScreen
         events={events}
         groups={groups}
+        remindersExpanded={remindersExpanded}
+        onToggleReminders={() => setRemindersExpanded((expanded) => !expanded)}
         templates={templates}
+        onCalendarPress={() => {
+          calendarScroll.current = initialCalendarScroll();
+          setCalendarSpan(DEFAULT_CALENDAR_SPAN);
+          setCalendarDay(new Date());
+          setScreen('calendar');
+        }}
         onAddPress={() => {
+          setOrigin('home');
+          setAddForm(({ revision }) => ({ initialKind: 'meeting', revision }));
           setSelectedEventId(null);
           setSelectedTemplateId(null);
           setScreen('add');
         }}
-        onEventPress={(event) => {
-          if (event.recurringTemplateId) {
-            setSelectedEventId(null);
-            setSelectedTemplateId(event.recurringTemplateId);
-            setTemplateReturnScreen('home');
-            setScreen('template-edit');
-            return;
-          }
-
-          setSelectedEventId(event.id);
-          setSelectedTemplateId(null);
-          setScreen('edit');
-        }}
+        onEventPress={editEvent}
         onSettingsPress={() => {
           setSelectedEventId(null);
           setSelectedTemplateId(null);
@@ -378,9 +586,11 @@ export function AntiLateApp() {
   const depth =
     screen === 'home'
       ? 0
-      : screen === 'add' || screen === 'edit' || screen === 'settings'
+      : screen === 'calendar' ||
+          ((screen === 'add' || screen === 'edit') && origin === 'home') ||
+          screen === 'settings'
         ? 1
-        : screen === 'template-add' || screen === 'template-edit'
+        : screen === 'template-add' || screen === 'template-edit' || screen === 'schedule-changes'
           ? 3
           : 2;
 

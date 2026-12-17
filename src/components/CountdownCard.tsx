@@ -1,170 +1,62 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { APP_TEXT, CARD_TIME_TEXT } from '../constants/typography';
+import { APP_TEXT } from '../constants/typography';
 import type { PlannedEvent } from '../types/event';
 import { cn } from '../utils/cn';
-import { formatEventDateLabel } from '../utils/date';
-import {
-  getEventDepartureTimestamp,
-  getEventPreparationTimestamp,
-} from '../utils/events';
+import { formatEventDateLabel, toLocalDateId } from '../utils/date';
+import { routeStatus } from '../utils/route';
 
-type CountdownCardProps = {
-  event: PlannedEvent;
-};
-
-const PREPARATION_WARNING_MS = 5 * 60_000;
-
-function formatDuration(milliseconds: number) {
-  const totalSeconds = Math.max(1, Math.ceil(milliseconds / 1000));
-  const days = Math.floor(totalSeconds / 86_400);
-  const hours = Math.floor((totalSeconds % 86_400) / 3_600);
-  const minutes = Math.floor((totalSeconds % 3_600) / 60);
-
-  if (days > 0) {
-    return `${days} д ${hours} ч ${String(minutes).padStart(2, '0')} мин`;
-  }
-
-  if (hours > 0) {
-    return `${hours} ч ${String(minutes).padStart(2, '0')} мин`;
-  }
-
-  if (minutes > 0) {
-    return `${minutes} мин`;
-  }
-
-  return `${totalSeconds} сек`;
+function clock(time: number) {
+  return new Date(time).toTimeString().slice(0, 5);
 }
 
-function formatClock(timestamp: number) {
-  const date = new Date(timestamp);
-
-  return `${String(date.getHours()).padStart(2, '0')}:${String(
-    date.getMinutes(),
-  ).padStart(2, '0')}`;
-}
-
-export function CountdownCard({ event }: CountdownCardProps) {
-  const [now, setNow] = useState(() => Date.now());
-  const departureTimestamp = getEventDepartureTimestamp(event);
-  const preparationTimestamp = getEventPreparationTimestamp(event);
-  const preparationWarningTimestamp =
-    preparationTimestamp - PREPARATION_WARNING_MS;
-  const dateLabel = formatEventDateLabel(event.eventDate, new Date(now));
-  const eventSummary = `${event.place} · ${dateLabel} в ${event.arrivalTime}`;
-  const isBeforePreparationWarning = now < preparationWarningTimestamp;
-  const isBeforePreparation = now < preparationTimestamp;
-  const isPreparing = now >= preparationTimestamp && now < departureTimestamp;
-  const status = isBeforePreparationWarning
-    ? {
-        color: '#22C55E',
-        heading: 'Можно не спешить',
-        countdown: formatDuration(preparationTimestamp - now),
-        countdownLabel: 'до сборов',
-      }
-    : isBeforePreparation
-      ? {
-          color: '#22C55E',
-          heading: 'Можно начинать готовиться',
-          countdown: formatDuration(preparationTimestamp - now),
-          countdownLabel: 'до сборов',
-        }
-      : isPreparing
-        ? {
-            color: '#FACC15',
-            heading: 'Пора собирать вещи',
-            countdown: formatDuration(departureTimestamp - now),
-            countdownLabel: 'до выхода',
-          }
-        : {
-            color: '#EF4444',
-            heading: 'Нужно выходить',
-            countdown: formatDuration(now - departureTimestamp),
-            countdownLabel: 'после времени выхода',
-          };
-
+export function CountdownCard({ event }: { event: PlannedEvent }) {
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    setNow(Date.now());
-
-    const interval = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-
-    return () => {
-      clearInterval(interval);
-    };
-  }, [event.id, departureTimestamp, preparationTimestamp]);
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+  const { stage, prep, exit, arrival, label, color } = routeStatus(event, now);
+  const date = formatEventDateLabel(event.eventDate, new Date(now));
+  const steps = [clock(prep), clock(exit), clock(arrival)];
+  const names = ['Сборы', 'Выход', 'На месте'];
+  const midnight = toLocalDateId(new Date(prep)) !== event.eventDate;
 
   return (
     <View
-      accessibilityLabel={`${status.heading}. ${eventSummary}. ${status.countdown} ${status.countdownLabel}. Сборы в ${formatClock(preparationTimestamp)}. Выход в ${event.leaveTime}`}
-      className="mt-[26px] h-[160px] overflow-hidden rounded-[23px] bg-feature p-[18px]"
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={`${event.place}, ${date}. ${label}. ${names.map((name, i) => name + ' в ' + steps[i]).join('. ')}`}
+      className="mt-[26px] min-h-[160px] justify-between rounded-[23px] bg-feature p-[18px]"
     >
-      <View className="flex-row items-start justify-between">
-        <View className="max-w-[48%] items-start pr-3">
-          <Text
-            adjustsFontSizeToFit
-            className={cn(APP_TEXT.large, 'text-on-feature tabular-nums')}
-            minimumFontScale={0.78}
-            numberOfLines={1}
-          >
-            {status.countdown}
-          </Text>
-          <Text
-            className={cn(APP_TEXT.small, 'mt-0.5 text-feature-muted')}
-            numberOfLines={1}
-          >
-            {status.countdownLabel}
-          </Text>
-        </View>
-        <View className="mt-1 max-w-[50%] flex-row items-center justify-end">
-          <Text
-            adjustsFontSizeToFit
-            className={cn(
-              APP_TEXT.medium,
-              'shrink text-right text-feature-muted',
-            )}
-            minimumFontScale={0.82}
-            numberOfLines={1}
-          >
-            {status.heading}
-          </Text>
-          <View
-            className="ml-2 h-2 w-2 shrink-0 rounded-full"
-            style={{ backgroundColor: status.color }}
-          />
+      <View className="flex-row items-center gap-2">
+        <Text className={cn(APP_TEXT.large, 'flex-1 text-on-feature')} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
+          {event.place}
+        </Text>
+        <View className="max-w-[55%] flex-row items-center gap-1.5">
+          <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
+          <Text className={cn(APP_TEXT.medium, 'shrink text-right text-on-feature')}>{label}</Text>
         </View>
       </View>
-
-      <View className="mt-auto h-px bg-feature-divider" />
-      <View className="mt-[18px] flex-row items-center justify-between">
-        <View className="flex-row items-baseline">
-          <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>
-            Сборы
-          </Text>
-          <Text
-            className={cn(
-              CARD_TIME_TEXT,
-              'ml-1.5 text-on-feature tabular-nums',
-            )}
-          >
-            {formatClock(preparationTimestamp)}
-          </Text>
+      {date !== 'сегодня' && (
+        <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>
+          {midnight ? `На месте ${date}` : date}
+        </Text>
+      )}
+      <View className="mt-4 flex-row justify-between">
+        <View className="absolute left-[36px] right-[36px] top-2 h-[1px] bg-feature-muted">
+          <View style={{ width: stage === 0 ? '0%' : stage === 1 ? '50%' : '100%', height: 2, backgroundColor: '#F19AAF' }} />
         </View>
-        <View className="flex-row items-baseline">
-          <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>
-            Выход
-          </Text>
-          <Text
-            className={cn(
-              CARD_TIME_TEXT,
-              'ml-1.5 text-on-feature tabular-nums',
-            )}
-          >
-            {event.leaveTime}
-          </Text>
-        </View>
+        {steps.map((time, i) => (
+          <View key={names[i]} className="w-[72px] items-center">
+            <View className={cn('mb-2 h-4 w-4 rounded-full border-2',
+              i === stage ? 'border-[#F19AAF] bg-[#F19AAF]' :
+              i < stage ? 'border-on-feature bg-on-feature' : 'border-on-feature bg-feature')} />
+            <Text numberOfLines={1} adjustsFontSizeToFit className="font-manrope-extrabold text-[18px] leading-[23px] tabular-nums text-on-feature">{time}</Text>
+            <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>{names[i]}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );

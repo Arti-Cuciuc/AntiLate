@@ -187,15 +187,14 @@ export function NotificationsScreen({
                       Короткий звук
                     </Text>
                     <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                      Один системный звук. «Не беспокоить» и громкость телефона
-                      важнее.
+                      Учитывает громкость и режим «Не беспокоить»
                     </Text>
                   </View>
                   <MotionToggle checked={soundEnabled} />
                 </Pressable>
                 <View className="h-px bg-divider" />
                 <PermissionRow
-                  description="Рекомендуется на телефонах с агрессивной экономией батареи"
+                  description="Если сигналы задерживаются при энергосбережении"
                   enabled={!capabilities.batteryOptimizationEnabled}
                   onPress={onOpenBackgroundSettings}
                   optional
@@ -209,11 +208,11 @@ export function NotificationsScreen({
                     <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
                       {isReady ? 'Всё готово' : 'Требуется настройка'}
                     </Text>
-                    <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                      {isReady
-                        ? 'Проверьте сигнал перед первой важной встречей'
-                        : 'Включите пункты, отмеченные красным'}
-                    </Text>
+                    {!isReady && (
+                      <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
+                        Включите пункты, отмеченные красным
+                      </Text>
+                    )}
                   </View>
                   <View
                     className={cn(

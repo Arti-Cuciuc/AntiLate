@@ -29,6 +29,7 @@ export function getEventMidpointTimestamp(event: DisplayEvent) {
 
 export function getNotificationFingerprint(event: DisplayEvent) {
   return JSON.stringify({
+    ...(event.kind === 'reminder' ? { kind: event.kind } : {}),
     place: event.place,
     detail: event.detail ?? '',
     eventDate: event.eventDate ?? '',
@@ -48,6 +49,8 @@ export function getTemplateNotificationFingerprint(
     arrivalTime: template.arrivalTime ?? '',
     travelMinutes: template.travelMinutes,
     preparationMinutes: template.preparationMinutes,
+    calendarMoves: template.calendarMoves,
+    skippedDates: template.skippedDates,
     weekdays: template.recurrence.weekdays,
     isEnabled: template.recurrence.isEnabled,
   });
@@ -151,6 +154,7 @@ export function parseAlarmPayload(
     (stage !== 'preparation' &&
       stage !== 'midpoint' &&
       stage !== 'departure' &&
+      stage !== 'reminder' &&
       stage !== 'test') ||
     (source !== 'event' && source !== 'recurring' && source !== 'test') ||
     typeof data.notificationId !== 'string' ||
@@ -199,6 +203,10 @@ export function parseAlarmPayload(
 }
 
 export function getAlarmTriggerTimestamp(payload: AlarmPayload) {
+  if (payload.stage === 'reminder') {
+    return payload.arrivalTimestamp;
+  }
+
   if (payload.stage === 'preparation' || payload.stage === 'test') {
     return payload.preparationTimestamp;
   }
@@ -213,5 +221,7 @@ export function getAlarmTriggerTimestamp(payload: AlarmPayload) {
 export function hasValidEventTime(event: DisplayEvent) {
   return parseTime(event.arrivalTime) !== null &&
     Number.isFinite(getEventDepartureTimestamp(event)) &&
-    Number.isInteger(event.preparationMinutes) && event.preparationMinutes > 0;
+    (event.kind === 'reminder'
+      ? event.travelMinutes === 0 && event.preparationMinutes === 0
+      : Number.isInteger(event.preparationMinutes) && event.preparationMinutes > 0);
 }

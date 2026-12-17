@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { MAX_TEMPLATES } from '../constants/templates';
 import type { MeetingTemplate, TemplateWeekday } from '../types/template';
+import { isValidLocalDateId } from '../utils/date';
+import { durationFields } from '../utils/events';
 import { parseTime } from '../utils/time';
 
 const TEMPLATES_STORAGE_KEY = '@antilate/templates/v1';
@@ -75,7 +77,34 @@ export function normalizeMeetingTemplate(
       ? template.recurrence
       : null;
 
+  const moves = Object.entries(template.calendarMoves ?? {});
+  const skipped = Object.entries(template.skippedDates ?? {});
+  if (skipped.some(([date, value]) => !isValidLocalDateId(date) || value !== true))
+    return null;
+  if (
+    moves.some(
+      ([key, slot]) =>
+        !isValidLocalDateId(key) ||
+        !isValidLocalDateId(slot?.eventDate) ||
+        (slot.travelMinutes !== undefined && !isValidDuration(slot.travelMinutes)) ||
+        (slot.preparationMinutes !== undefined && !isValidDuration(slot.preparationMinutes)) ||
+        typeof slot.arrivalTime !== 'string' ||
+        parseTime(slot.arrivalTime) === null,
+    )
+  )
+    return null;
+
+  const durations = Object.entries(template.calendarDurations ?? {}).filter(
+    ([day, minutes]) =>
+      isValidLocalDateId(day) &&
+      durationFields(minutes).durationMinutes !== undefined,
+  );
   return {
+    ...(moves.length ? { calendarMoves: Object.fromEntries(moves) } : {}),
+    ...(skipped.length ? { skippedDates: Object.fromEntries(skipped) } : {}),
+    ...(durations.length
+      ? { calendarDurations: Object.fromEntries(durations) }
+      : {}),
     id,
     name,
     place,
@@ -89,6 +118,8 @@ export function normalizeMeetingTemplate(
       weekdays: normalizeWeekdays(recurrenceValue?.weekdays),
     },
     createdAt: template.createdAt,
+    ...(typeof template.historySince === 'number' && Number.isFinite(template.historySince)
+      ? { historySince: template.historySince } : {}),
   };
 }
 

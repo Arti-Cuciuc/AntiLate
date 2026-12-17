@@ -1,4 +1,6 @@
+import { Wordmark } from '../components/wordmark';
 import { useTheme } from '../components/theme-provider';
+import { expo } from '../../app.json';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,22 +14,16 @@ type AboutScreenProps = {
 
 const ABOUT_SECTIONS = [
   {
-    id: 'purpose',
-    title: 'О проекте',
-    description:
-      'AntiLate помогает заранее понять, когда начать собираться и во сколько выйти, чтобы прийти на встречу вовремя.',
-  },
-  {
     id: 'features',
     title: 'Возможности',
     description:
-      'Встречи, время на сборы и дорогу, автоматический расчёт времени выхода и удобная сортировка по группам.',
+      'Планируйте встречи и напоминания, создавайте повторяющиеся шаблоны и оставляйте заметки в календаре. AntiLate рассчитает время сборов и выхода.',
   },
   {
     id: 'privacy',
     title: 'Ваши данные',
     description:
-      'Встречи и группы сохраняются локально на этом устройстве. Для работы приложения не требуется аккаунт.',
+      'Данные хранятся на устройстве без аккаунта. Прошедшие встречи и напоминания видны только в календаре за последние 30 дней. Заметки остаются, пока вы их не удалите.',
   },
 ] as const;
 
@@ -69,9 +65,7 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
           </View>
 
           <View className="mt-6 rounded-[24px] bg-feature p-[18px]">
-            <Text selectable className={cn(APP_TEXT.large, 'text-on-feature')}>
-              AntiLate
-            </Text>
+            <Wordmark color={colors.onFeature} />
             <Text
               selectable
               className={cn(APP_TEXT.medium, 'mt-3 text-on-feature')}
@@ -119,7 +113,7 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
               className={cn(APP_TEXT.medium, 'text-muted')}
               style={{ fontVariant: ['tabular-nums'] }}
             >
-              1.0.0
+              {expo.version}
             </Text>
           </View>
         </View>

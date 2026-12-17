@@ -8,6 +8,7 @@ import {
   startAlarmVibration,
   stopAlarmVibration,
 } from '../../modules/antilate-alarm/src';
+import { loadStoredEvents } from '../storage/eventsStorage';
 import { loadStoredTemplates } from '../storage/templates-storage';
 import {
   loadNotificationState,
@@ -24,7 +25,7 @@ import type {
   ScheduledNotificationPlan,
 } from '../types/notification';
 import type { MeetingTemplate } from '../types/template';
-import { sortEventsByDeparture } from '../utils/events';
+import { getEventDepartureTimestamp, getEventPreparationTimestamp } from '../utils/events';
 import {
   createAlarmPayload,
   createTestAlarmPayload,
@@ -37,13 +38,13 @@ import {
 } from '../utils/notification-plan';
 import {
   getNextRecurringEvent,
-  getNextRecurringEvents,
 } from '../utils/templates';
 import { getNotifeePackage, hasNotificationRuntime } from './notifee-runtime';
 
 export const SILENT_ALARM_CHANNEL_ID = 'antilate_alarms_silent_v2';
 export const SOUND_ALARM_CHANNEL_ID = 'antilate_alarms_sound_v2';
-const MAX_SCHEDULED_OCCURRENCES = 24;
+// Leave room for test and snooze triggers. A reminder uses only one slot.
+const TRIGGER_BUDGET = 48;
 const MINIMUM_TRIGGER_DELAY_MS = 2_000;
 const MINIMUM_SNOOZE_WINDOW_MS = 2 * 60_000;
 
@@ -69,6 +70,10 @@ function formatRemainingMinutes(milliseconds: number) {
 }
 
 function getAlarmCopy(payload: AlarmPayload) {
+  if (payload.stage === 'reminder') {
+    return { title: payload.place, body: payload.detail ?? 'Напоминание AntiLate' };
+  }
+
   if (payload.stage === 'departure') {
     return {
       title: 'Пора выходить',
@@ -131,7 +136,7 @@ function getAlarmActions(payload: AlarmPayload) {
 
   return [
     {
-      title: 'ОК',
+      title: payload.stage === 'reminder' ? 'Готово' : 'ОК',
       pressAction: { id: NOTIFICATION_ACTION_IDS.acknowledge },
     },
   ];
@@ -345,6 +350,7 @@ async function cancelPlan(plan: ScheduledNotificationPlan) {
     plan.preparationNotificationId,
     plan.midpointNotificationId,
     plan.departureNotificationId,
+    plan.reminderNotificationId,
   ]);
 }
 
@@ -354,6 +360,23 @@ async function scheduleEventPlan(
   soundEnabled = false,
 ) {
   const now = Date.now();
+  if (event.kind === 'reminder') {
+    const payload = createAlarmPayload(event, 'reminder');
+    const reminderNotificationId =
+      payload.arrivalTimestamp > now
+        ? await scheduleAlarmPayload(payload, undefined, soundEnabled)
+        : null;
+
+    return {
+      eventId: event.id,
+      fingerprint: getNotificationFingerprint(event),
+      channelId: getAlarmChannelId(soundEnabled),
+      source: 'event',
+      departureTimestamp: payload.arrivalTimestamp,
+      reminderNotificationId: reminderNotificationId ?? undefined,
+    } satisfies ScheduledNotificationPlan;
+  }
+
   const preparationPayload = createAlarmPayload(event, 'preparation');
   const departurePayload = createAlarmPayload(event, 'departure');
   const preparationTime =
@@ -436,22 +459,28 @@ async function synchronizeMeetingNotifications(
     for (const plan of Object.values(storedState.plans)) plan.channelId = channelId;
   }
 
-  const recurringEvents = getNextRecurringEvents(templates, now);
-  const candidates = sortEventsByDeparture<DisplayEvent>([
-    ...events,
-    ...recurringEvents,
-  ])
-    .filter(
-      (event) =>
-        hasValidEventTime(event) &&
-        createAlarmPayload(event, 'departure').departureTimestamp >
-          now.getTime(),
-    )
-    .slice(0, MAX_SCHEDULED_OCCURRENCES);
-  const expectedIds = new Set(candidates.map((event) => event.id));
-  const templatesById = new Map(
-    templates.map((template) => [template.id, template]),
+  // A moved occurrence can follow another one on the same day. The home
+  // screen waits for arrival, but the scheduler needs the next future departure.
+  const recurringEvents = templates.flatMap(template => {
+    const event = getNextRecurringEvent(template, now, true);
+    return event ? [event] : [];
+  });
+  const upcoming: DisplayEvent[] = [...events, ...recurringEvents];
+  const candidates: DisplayEvent[] = [];
+  let remaining = TRIGGER_BUDGET;
+  const eligible = upcoming.filter(event =>
+    !event.archivedRepeat && hasValidEventTime(event) &&
+    getEventDepartureTimestamp(event) > now.getTime(),
   );
+  // Keep already-started preparation windows in the queue until departure.
+  eligible.sort((a, b) => getEventPreparationTimestamp(a) - getEventPreparationTimestamp(b));
+  for (const event of eligible) {
+    const cost = event.kind === 'reminder' ? 1 : 2;
+    if (cost > remaining) break;
+    remaining -= cost;
+    candidates.push(event);
+  }
+  const expectedIds = new Set(candidates.map(event => event.id));
   const nextPlans: Record<string, ScheduledNotificationPlan> = {};
 
   for (const plan of Object.values(storedState.plans)) {
@@ -459,19 +488,8 @@ async function synchronizeMeetingNotifications(
       continue;
     }
 
-    const template = plan.recurringTemplateId
-      ? templatesById.get(plan.recurringTemplateId)
-      : undefined;
-    const shouldPreserveFutureRecurringPlan =
-      plan.source === 'recurring' &&
-      plan.departureTimestamp > now.getTime() &&
-      plan.channelId === channelId &&
-      template?.recurrence.isEnabled === true &&
-      plan.templateFingerprint === getTemplateNotificationFingerprint(template);
-
-    if (shouldPreserveFutureRecurringPlan) {
-      nextPlans[plan.eventId] = plan;
-    } else {
+    // Never cancel an alarm already due: Android may still be delivering it.
+    if (plan.departureTimestamp > now.getTime()) {
       await cancelPlan(plan);
     }
   }
@@ -493,7 +511,7 @@ async function synchronizeMeetingNotifications(
     }
 
     const template = event.recurringTemplateId
-      ? templatesById.get(event.recurringTemplateId)
+      ? templates.find(t => t.id === event.recurringTemplateId)
       : undefined;
     nextPlans[event.id] = await scheduleEventPlan(
       event,
@@ -506,40 +524,17 @@ async function synchronizeMeetingNotifications(
   return capabilities;
 }
 
-async function scheduleNextRecurringOccurrence(payload: AlarmPayload) {
-  if (!payload.recurringTemplateId || payload.stage !== 'departure') {
-    return;
-  }
-
-  const templates = await loadStoredTemplates();
-  const template = templates.find(
-    (item) => item.id === payload.recurringTemplateId,
-  );
-
-  if (!template) {
-    return;
-  }
-
-  const nextOccurrence = getNextRecurringEvent(
-    template,
-    new Date(payload.arrivalTimestamp + 60_000),
-  );
-
-  if (!nextOccurrence) {
-    return;
-  }
-
-  const state = await loadNotificationState();
-  const nextPlan = await scheduleEventPlan(
-    nextOccurrence,
-    template,
-    state.soundEnabled,
-  );
-
-  await updateNotificationState((state) => ({
-    ...state,
-    plans: { ...state.plans, [nextPlan.eventId]: nextPlan },
-  }));
+// Background delivery can run without React mounted. Read both collections
+// inside the same queue as edits so simultaneous alarms don't duplicate plans.
+function refillAfterDelivery(payload: AlarmPayload) {
+  if (payload.stage !== 'departure' && payload.stage !== 'reminder') return;
+  const refill = syncQueue.catch(() => undefined).then(async () => {
+    const [events, templates] = await Promise.all([loadStoredEvents(), loadStoredTemplates()]);
+    const now = new Date(Math.max(Date.now(), payload.departureTimestamp));
+    return synchronizeMeetingNotifications(events, templates, now);
+  });
+  syncQueue = refill;
+  return refill;
 }
 
 async function activateAlarm(payload: AlarmPayload) {
@@ -554,7 +549,7 @@ async function activateAlarm(payload: AlarmPayload) {
 
   startAlarmVibration();
   await setStoredActiveAlarm(payload);
-  await scheduleNextRecurringOccurrence(payload);
+  await refillAfterDelivery(payload);
 }
 
 export async function stopAlarmSignal() {

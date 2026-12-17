@@ -1,5 +1,5 @@
 import { useTheme } from './theme-provider';
-import type { RefObject } from 'react';
+import type { ComponentRef, RefObject } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
 import { MotionView } from './motion/motion-view';
@@ -11,7 +11,7 @@ import { cn } from '../utils/cn';
 type DateSelectorProps = {
   choice: DateChoice;
   customDay: string;
-  dayInputRef: RefObject<TextInput | null>;
+  dayInputRef: RefObject<ComponentRef<typeof TextInput> | null>;
   isCompact: boolean;
   resolvedMonth: string | null;
   onChoiceChange: (choice: DateChoice) => void;

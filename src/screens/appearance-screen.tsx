@@ -102,13 +102,6 @@ export function AppearanceScreen({ onBack }: { onBack: () => void }) {
                     <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
                       {THEME_LABELS[option]}
                     </Text>
-                    <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                      {option === 'system'
-                        ? 'Меняется вместе с телефоном'
-                        : option === 'dark'
-                          ? 'Мягкий графит и тёплый свет'
-                          : 'Светлые поверхности и чёткие линии'}
-                    </Text>
                   </View>
                   <View
                     className={cn(

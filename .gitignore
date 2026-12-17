@@ -23,6 +23,10 @@ local.properties
 /build/
 /builds/
 /artifacts/
+/generated_images/
+/website/.playwright-cli/
+/website/dist/
+/website/output/
 /coverage/
 
 # Signing credentials / private keys

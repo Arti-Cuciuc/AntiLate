@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>AntiLate — Маршрут</title>
+  <rect id="background" width="1024" height="1024" fill="#171717"/>
+  <g id="route" fill="#F7F5F1">
+    <path d="M248 768 512 256 749.6 716.8" fill="none" stroke="#F7F5F1" stroke-width="64" stroke-linejoin="round"/>
+    <path d="M353.6 563.2 H562" fill="none" stroke="#F7F5F1" stroke-width="64" stroke-linecap="round"/>
+    <circle id="start" cx="248" cy="768" r="80"/>
+    <circle id="departure" cx="512" cy="256" r="80" fill="#F19AAF"/>
+    <circle id="arrival" cx="776" cy="768" r="62" fill="none" stroke="#F7F5F1" stroke-width="36"/>
+  </g>
+</svg>

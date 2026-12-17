@@ -1,24 +1,24 @@
-# AntiLate — runner / clock
+# AntiLate — Маршрут
 
 ## Подключённая иконка
 
-Утверждённый источник: `antilate-final-icon.svg`. Используется только видимая
-монтажная область: бегун на коричневой подложке. Исходный экспорт Illustrator
-сохранён; дополнительные рисунки за пределами viewBox не входят в PNG.
+Источник: `antilate-route.svg`. Три точки буквы A — сборы, выход и прибытие.
+Прежний исходник с бегуном сохранён как `antilate-final-icon.svg`.
 
 В `app.json` подключены:
 
 - `assets/antilate-icon.png` — обычная иконка 1024 × 1024, без прозрачности;
 - `assets/antilate-adaptive-foreground.png` — Android foreground с прозрачностью
   и отступами для безопасной области;
-- `assets/antilate-monochrome.png` — прозрачная маска бегуна для themed icons;
+- `assets/antilate-monochrome.png` — прозрачная маска маршрута для themed icons;
 - `assets/antilate-favicon.png` — favicon.
 
-Фон: `#FFFDFC`. Превью круглой Android-иконки:
+Фон: `#171717`. Превью круглой Android-иконки:
 `antilate-android-preview.png`. Старые варианты ниже сохранены для истории.
 
 Генератор: `scripts/generate-app-icons.cjs`. Для повторной генерации нужен sharp:
 `ANTILATE_SHARP_MODULE=/absolute/path/to/sharp node scripts/generate-app-icons.cjs`.
+Генератор также обновляет app-icon.png и favicon.png в website/public.
 Готовые PNG входят в проект; EAS не запускает генератор и sharp для сборки не нужен.
 
 ## Вариант 2 — ближе к зарисовке

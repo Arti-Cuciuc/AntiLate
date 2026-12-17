@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { PlannedEvent } from '../types/event';
-import { isFutureEvent, normalizePlannedEvent } from '../utils/events';
+import { normalizePlannedEvent } from '../utils/events';
 
 const EVENTS_STORAGE_KEY = '@antilate/events/v2';
 const LEGACY_EVENTS_STORAGE_KEY = '@antilate/events/v1';
@@ -28,8 +28,7 @@ export async function loadStoredEvents() {
     throw new Error('Invalid stored event');
   }
   return normalizedEvents
-    .filter((event): event is PlannedEvent => event !== null)
-    .filter((event) => isFutureEvent(event));
+    .filter((event): event is PlannedEvent => event !== null);
 }
 
 export async function saveStoredEvents(events: PlannedEvent[]) {
