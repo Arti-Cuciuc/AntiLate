@@ -63,7 +63,6 @@ h2 { font-size: clamp(32px, 4vw, 48px); font-weight: 800; line-height: 1.16; let
 .header-actions { display: flex; align-items: center; gap: 12px; }
 .header-island .download-button { border-radius: 24px; min-height: 45px; }
 .wordmark { font-size: 29px; font-weight: 800; letter-spacing: -1.6px; display: inline-flex; align-items: baseline; line-height: 1; }
-.brand-dot { height: 7px; width: 7px; background: var(--color-wine); border-radius: 50%; margin-left: 3px; }
 .site-header nav { font-size: 13px; }
 .site-header nav a:hover, .text-link:hover, .site-footer nav a:hover { color: var(--color-wine); }
 .download-button { display: inline-flex; align-items: center; justify-content: center; gap: 28px; min-height: 56px; padding: 16px 25px; background: var(--color-ink); color: var(--color-paper); font-size: 14px; font-weight: 800; border: 1px solid transparent; border-radius: 16px; white-space: nowrap; }

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ThemePreference } from '../../../src/constants/theme';
 import { PREVIEW_SCREEN, PREVIEW_TEXT, previewDesign } from '../lib/app-design';
+import { Wordmark } from './Wordmark';
 import { SettingsIcon } from './Icons';
 import { NewEventPreview, SettingsPreview } from './PreviewScreens';
 import { AppearancePreview, GroupsPreview, TemplatesPreview } from './FeatureScreens';
@@ -93,7 +94,7 @@ export function AppPreview({ theme: previewTheme, mode = 'groups', stage = 0, he
         <div className="preview-screen-transition" key={screen}>
         {screen === 'home' ? <><div className="preview-nav">
           <button className="preview-settings" aria-label="Открыть настройки примера" onClick={() => setScreen('settings')}><SettingsIcon size={25} strokeWidth={2.4} /></button>
-          <button className="preview-brand" onClick={returnHome} style={PREVIEW_TEXT.large} aria-label="В начало примера">AntiLate</button>
+          <button className="preview-brand" onClick={returnHome} style={PREVIEW_TEXT.large} aria-label="В начало примера"><Wordmark /></button>
           <button className="preview-plus" onClick={() => setScreen('new')} aria-label="Добавить новую встречу в примере">+</button>
         </div>
         <div className="preview-scroll" role="region" aria-label="Пример главного экрана AntiLate">
