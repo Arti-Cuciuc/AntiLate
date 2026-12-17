@@ -1,10 +1,28 @@
+const fs = require('node:fs/promises');
+const path = require('node:path');
 const {
   AndroidConfig,
   createRunOncePlugin,
   withAndroidManifest,
+  withDangerousMod,
 } = require('expo/config-plugins');
 
 function withAntiLateAlarm(config) {
+  // Room and WorkManager instantiate these classes by reflection in release builds.
+  config = withDangerousMod(config, ['android', async (mod) => {
+    const file = path.join(mod.modRequest.platformProjectRoot, 'app', 'proguard-rules.pro');
+    const existing = await fs.readFile(file, 'utf8');
+    const rules = [
+      '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+      '-keep class * extends androidx.work.InputMerger { <init>(); }',
+    ];
+    const missing = rules.filter(rule => !existing.includes(rule));
+    if (missing.length) {
+      await fs.appendFile(file, '\n# AntiLate: preserve WorkManager startup constructors\n' + missing.join('\n') + '\n');
+    }
+    return mod;
+  }]);
+
   return withAndroidManifest(config, (manifestConfig) => {
     manifestConfig.modResults.manifest.$['xmlns:tools'] =
       'http://schemas.android.com/tools';
