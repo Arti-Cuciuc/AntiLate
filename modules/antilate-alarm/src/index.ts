@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 
 type AntiLateAlarmNativeModule = {
+  setLauncherDark?(dark: boolean): Promise<void>;
   updateRouteWidget?(schedule: string): Promise<void>;
   hasVibrator(): boolean;
   canUseFullScreenIntent(): boolean;
@@ -14,6 +15,10 @@ const nativeModule =
 
 export function hasNativeAlarmSupport() {
   return nativeModule !== null;
+}
+
+export async function setLauncherDark(dark: boolean) {
+  await nativeModule?.setLauncherDark?.(dark);
 }
 
 export function syncRouteWidget(schedule: () => string) {

@@ -44,6 +44,29 @@ function withAntiLateAlarm(config) {
     if (mainActivity) {
       mainActivity.$['android:showWhenLocked'] = 'true';
       mainActivity.$['android:turnScreenOn'] = 'true';
+      // Only launcher entries switch. MainActivity remains enabled for alarms and links.
+      const filters = mainActivity['intent-filter'];
+      const launcher = filters.find(filter => filter.category?.some(
+        category => category.$['android:name'] === 'android.intent.category.LAUNCHER',
+      ));
+      mainActivity['intent-filter'] = filters.filter(filter => filter !== launcher);
+      mainApplication['activity-alias'] = [
+        ...(mainApplication['activity-alias'] ?? []),
+        ...['Dark', 'Light'].map(variant => {
+          const icon = variant === 'Dark' ? '@mipmap/ic_launcher' : '@mipmap/antilate_light';
+          return {
+            $: {
+              'android:name': '.Launcher' + variant,
+              'android:targetActivity': mainActivity.$['android:name'],
+              'android:enabled': String(variant === 'Dark'),
+              'android:exported': 'true',
+              'android:icon': icon,
+              'android:roundIcon': icon,
+            },
+            'intent-filter': [launcher],
+          };
+        }),
+      ];
     }
 
     const services = mainApplication.service ?? [];

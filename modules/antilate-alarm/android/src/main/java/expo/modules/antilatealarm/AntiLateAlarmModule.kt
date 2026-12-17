@@ -1,6 +1,8 @@
 package expo.modules.antilatealarm
 
 import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -31,6 +33,11 @@ class AntiLateAlarmModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("AntiLateAlarm")
+
+    AsyncFunction("setLauncherDark") { dark: Boolean ->
+      context?.let { updateLauncher(it, dark) }
+      Unit
+    }
 
     AsyncFunction("updateRouteWidget") { schedule: String ->
       context?.let { RouteWidget.save(it, schedule) }
@@ -91,6 +98,34 @@ class AntiLateAlarmModule : Module() {
 
     Function("stopAlarmVibration") {
       getVibrator()?.cancel()
+    }
+  }
+
+  @Synchronized
+  private fun updateLauncher(context: Context, dark: Boolean) {
+    val pm = context.packageManager
+    val pkg = context.packageName
+    val darkIcon = ComponentName(pkg, "$pkg.LauncherDark")
+    val lightIcon = ComponentName(pkg, "$pkg.LauncherLight")
+    val enabled = PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+    val disabled = PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    val flags = PackageManager.DONT_KILL_APP
+    fun active(icon: ComponentName) = when (pm.getComponentEnabledSetting(icon)) {
+      PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> icon == darkIcon
+      else -> pm.getComponentEnabledSetting(icon) == enabled
+    }
+    val next = if (dark) darkIcon else lightIcon
+    val previous = if (dark) lightIcon else darkIcon
+    if (active(next) && !active(previous)) return
+    if (Build.VERSION.SDK_INT >= 33) {
+      pm.setComponentEnabledSettings(listOf(
+        PackageManager.ComponentEnabledSetting(next, enabled, flags),
+        PackageManager.ComponentEnabledSetting(previous, disabled, flags)
+      ))
+    } else {
+      // Never leave the app without a launcher entry on older Android versions.
+      pm.setComponentEnabledSetting(next, enabled, flags)
+      pm.setComponentEnabledSetting(previous, disabled, flags)
     }
   }
 }

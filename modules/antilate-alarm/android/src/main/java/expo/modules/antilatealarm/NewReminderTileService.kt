@@ -25,9 +25,8 @@ class NewReminderTileService : TileService() {
   }
 
   private fun openReminderForm() {
-    val activity = packageManager.getLaunchIntentForPackage(packageName)?.component ?: return
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("antilate://new-reminder"))
-      .setComponent(activity)
+      .setClassName(packageName, "$packageName.MainActivity")
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

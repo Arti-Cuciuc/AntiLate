@@ -157,6 +157,8 @@ function createNotification(
   }
 
   const copy = getAlarmCopy(payload);
+  // A launcher alias can be disabled between scheduling and delivery.
+  const launchActivity = 'com.antilate.app.MainActivity';
 
   return {
     id: payload.notificationId,
@@ -174,8 +176,8 @@ function createNotification(
       asForegroundService: true,
       loopSound: false,
       vibrationPattern: [850, 160, 850, 160, 1_150, 260],
-      pressAction: { id: 'default' },
-      fullScreenAction: { id: 'default' },
+      pressAction: { id: 'default', launchActivity },
+      fullScreenAction: { id: 'default', launchActivity },
       actions: getAlarmActions(payload),
     },
   };

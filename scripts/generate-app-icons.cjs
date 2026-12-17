@@ -15,7 +15,13 @@ async function main() {
   const doc = new DOMParser().parseFromString(svg.toString(), 'image/svg+xml');
   const rect = doc.getElementById('background');
   const background = rect.getAttribute('fill');
-  const icon = await sharp(svg).flatten({ background }).png().toBuffer();
+  // Optical correction: the two lower nodes and filled left node pull the A down and left.
+  const route = doc.getElementById('route');
+  const render = (scale) => {
+    route.setAttribute('transform', `translate(518 484) scale(${scale}) translate(-512 -512)`);
+    return Buffer.from(new XMLSerializer().serializeToString(doc));
+  };
+  const icon = await sharp(render(.88)).flatten({ background }).png().toBuffer();
   const favicon = await sharp(icon).resize(48).png().toBuffer();
   await fs.writeFile(path.join(assets, 'antilate-icon.png'), icon);
   await fs.writeFile(path.join(assets, 'antilate-favicon.png'), favicon);
@@ -24,10 +30,9 @@ async function main() {
     await fs.writeFile(path.join(website, 'favicon.png'), favicon);
   }
 
-  // Outermost point: (hypot(264, 256) + 80) * 0.68 < 1024 * 33/108.
+  // Keep all three nodes inside the circular 66/108 adaptive safe zone.
   rect.parentNode.removeChild(rect);
-  doc.getElementById('route').setAttribute('transform', 'translate(512 512) scale(.68) translate(-512 -512)');
-  const layer = Buffer.from(new XMLSerializer().serializeToString(doc));
+  const layer = render(.59);
   const foreground = await sharp(layer).png().toBuffer();
   await fs.writeFile(path.join(assets, 'antilate-adaptive-foreground.png'), foreground);
   const monochrome = await sharp(foreground).linear([0,0,0,1], [255,255,255,0]).png().toBuffer();
@@ -36,10 +41,22 @@ async function main() {
     .toFile(path.join(root, 'design/icon/antilate-monochrome-preview.png'));
 
   // Preview Android's final circular mask after clipping the outer 18/108.
-  const clipped = await sharp(foreground).extract({ left: 171, top: 171, width: 682, height: 682 }).resize(512, 512).flatten({ background }).png().toBuffer();
+  const light = input => Buffer.from(input.toString().replaceAll('#F7F5F1', '#1C1A19'));
+  const lightLayer = await sharp(light(layer)).png().toBuffer();
+  const res = path.join(root, 'modules/antilate-alarm/android/src/main/res/mipmap-nodpi');
+  await fs.mkdir(res, { recursive: true });
+  await sharp(monochrome).resize(432).png().toFile(path.join(res, 'antilate_light_mask.png'));
+  await sharp(lightLayer).resize(432).png().toFile(path.join(res, 'antilate_light_foreground.png'));
+  await sharp(light(render(.88))).resize(192).flatten({ background: '#F7F5F1' }).png()
+    .toFile(path.join(res, 'antilate_light.png'));
+
   const circle = Buffer.from('<svg width="512" height="512"><circle cx="256" cy="256" r="256" fill="white"/></svg>');
-  await sharp(clipped).ensureAlpha().composite([{ input: circle, blend: 'dest-in' }]).png()
-    .toFile(path.join(root, 'design/icon/antilate-android-preview.png'));
+  for (const [input, bg, suffix] of [[foreground, background, ''], [lightLayer, '#F7F5F1', '-light']]) {
+    const clipped = await sharp(input).extract({ left: 171, top: 171, width: 682, height: 682 })
+      .resize(512, 512).flatten({ background: bg }).png().toBuffer();
+    await sharp(clipped).ensureAlpha().composite([{ input: circle, blend: 'dest-in' }]).png()
+      .toFile(path.join(root, `design/icon/antilate-android${suffix}-preview.png`));
+  }
   console.log('Generated launcher, adaptive, monochrome and favicon assets from antilate-route.svg');
 }
 

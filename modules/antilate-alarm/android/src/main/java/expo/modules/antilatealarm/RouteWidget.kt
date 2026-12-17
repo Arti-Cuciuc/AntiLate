@@ -84,7 +84,8 @@ class RouteWidget : AppWidgetProvider() {
     }
   }
 
-  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+    refresh(context, rotateQuote = true)
 
   override fun onDisabled(context: Context) {
     context.getSystemService(AlarmManager::class.java)?.cancel(tick(context))
@@ -104,7 +105,7 @@ class RouteWidget : AppWidgetProvider() {
     }
 
     @Synchronized
-    private fun refresh(context: Context) {
+    private fun refresh(context: Context, rotateQuote: Boolean = false) {
       val manager = AppWidgetManager.getInstance(context)
       val ids = manager.getAppWidgetIds(ComponentName(context, RouteWidget::class.java))
       if (ids.isEmpty()) return
@@ -112,16 +113,28 @@ class RouteWidget : AppWidgetProvider() {
       val raw = storage(context).getString("schedule", null)
       val route = raw?.let { runCatching { nextRoute(JSONObject(it), now) }.getOrNull() }
       val views = RemoteViews(context.packageName, R.layout.antilate_route)
-      context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-        views.setOnClickPendingIntent(R.id.route_root, PendingIntent.getActivity(context, 41, it, FLAGS))
-      }
+      val launch = Intent.makeMainActivity(ComponentName(context.packageName, context.packageName + ".MainActivity"))
+      views.setOnClickPendingIntent(R.id.route_root, PendingIntent.getActivity(context, 41, launch, FLAGS))
       val alarms = context.getSystemService(AlarmManager::class.java) ?: return
       val alarm = tick(context)
       if (route == null) {
         alarms.cancel(alarm)
-        views.setTextViewText(R.id.route_place, if (raw == null) "Откройте AntiLate" else "Нет ближайших встреч")
+        val prefs = storage(context)
+        val quotes = context.resources.getStringArray(R.array.route_quotes)
+        val previous = prefs.getInt("quote", -1)
+        val index = if (rotateQuote || previous !in quotes.indices || !prefs.getBoolean("empty", false)) {
+          (previous + 1) % quotes.size
+        } else previous
+        prefs.edit().putInt("quote", index).putBoolean("empty", true).apply()
+        views.setTextViewText(R.id.route_place, if (raw == null) "Откройте AntiLate" else "Нет запланированных встреч")
+        views.setTextViewText(R.id.route_quote, quotes[index])
+        views.setViewVisibility(R.id.route_quote, View.VISIBLE)
+        views.setTextViewText(R.id.route_label, "")
+        views.setChronometer(R.id.route_timer, 0L, null, false)
         for (id in listOf(R.id.route_steps, R.id.route_timer, R.id.route_status)) views.setViewVisibility(id, View.GONE)
       } else {
+        storage(context).edit().putBoolean("empty", false).apply()
+        views.setViewVisibility(R.id.route_quote, View.GONE)
         val boundary = render(views, route, now)
         // Non-wakeup: the widget never wakes a sleeping device or requests special access.
         try {
@@ -162,13 +175,14 @@ class RouteWidget : AppWidgetProvider() {
       })
       val nodes = listOf(R.id.route_node0, R.id.route_node1, R.id.route_node2)
       val labels = listOf(R.id.route_time0, R.id.route_time1, R.id.route_time2)
+      val names = listOf("Сборы", "Выход", "Встреча")
       for (i in times.indices) {
         views.setImageViewResource(nodes[i], when {
           i < stage -> R.drawable.route_done
           i == stage -> R.drawable.route_active
           else -> R.drawable.route_future
         })
-        views.setTextViewText(labels[i], clock.format(times[i]))
+        views.setTextViewText(labels[i], names[i] + " " + clock.format(times[i]))
       }
       listOf(R.id.route_line0, R.id.route_line1).forEachIndexed { i, id ->
         views.setInt(id, "setBackgroundColor", if (i < stage) 0xFFF19AAF.toInt() else 0xFFB7B0AA.toInt())

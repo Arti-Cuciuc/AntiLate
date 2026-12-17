@@ -12,6 +12,7 @@ import { Appearance, processColor, useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { vars } from 'nativewind';
 import { requireOptionalNativeModule } from 'expo';
+import { setLauncherDark } from '../../modules/antilate-alarm/src';
 
 import {
   DARK_COLORS,
@@ -94,6 +95,16 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     if (ready)
       Appearance.setColorScheme(preference === 'system' ? 'auto' : preference);
   }, [preference, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(() => {
+      void setLauncherDark(appearance.theme === 'dark').catch(() => {
+        console.warn('Не удалось обновить значок AntiLate');
+      });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [ready, appearance.theme]);
 
   const setPreference = useCallback((value: ThemePreference) => {
     updatePreference(value);

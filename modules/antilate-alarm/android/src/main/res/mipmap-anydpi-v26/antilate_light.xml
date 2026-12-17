@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/antilate_light_background" />
+    <foreground android:drawable="@mipmap/antilate_light_foreground" />
+    <monochrome android:drawable="@mipmap/antilate_light_mask" />
+</adaptive-icon>
