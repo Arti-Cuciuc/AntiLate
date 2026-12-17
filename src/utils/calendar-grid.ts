@@ -17,7 +17,8 @@ export const pixels = (minutes: number, hourHeight = HOUR_HEIGHT) =>
   (minutes * hourHeight) / 60;
 
 export function initialCalendarScroll() {
-  return { hourHeight: HOUR_HEIGHT, offset: pixels(7 * 60) };
+  // Leave just GRID_TOP for the upper half of the first visible label.
+  return { hourHeight: HOUR_HEIGHT, offset: pixels(6 * 60) };
 }
 
 export type CalendarScroll = ReturnType<typeof initialCalendarScroll>;

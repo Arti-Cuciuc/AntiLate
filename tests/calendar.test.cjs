@@ -56,9 +56,15 @@ test('two hours fit in one original row and intermediate slots remain selectable
   assert.equal(slotAt(12 * 44 + 55), 13 * 60 + 15);
 });
 
+test('the first visible grid tick is 06:00 with only the label inset above it', () => {
+  const { offset, hourHeight } = initialCalendarScroll();
+  assert.equal(GRID_TOP + pixels(360, hourHeight) - offset, GRID_TOP);
+  assert.equal(slotAt(offset, hourHeight), 360);
+});
+
 test('time zoom keeps 09:30 under the fingers even between column changes', () => {
   const start = initialCalendarScroll();
-  const anchor = GRID_TOP + pixels(150);
+  const anchor = GRID_TOP + pixels(210);
   for (const scale of [0.85, 1.06, 2]) {
     const next = zoomTime(start, scale, anchor, 600);
     assert.equal(next.hourHeight, start.hourHeight * scale);

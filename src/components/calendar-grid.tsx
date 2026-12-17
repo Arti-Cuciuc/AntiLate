@@ -30,7 +30,7 @@ import {
 import { formatEventDateLabel, toLocalDateId } from '../utils/date';
 import { formatMinutes, parseTime } from '../utils/time';
 import { isCalendarActive } from '../utils/events';
-import { TimeBlock } from './calendar-block';
+import { ResizeMark, TimeBlock } from './calendar-block';
 import { useTheme } from './theme-provider';
 
 type Props = {
@@ -234,11 +234,13 @@ export function CalendarGrid({
                   style={{ backgroundColor: preview.accent, opacity: 0.2 }}
                 />
                 <Text
-                  numberOfLines={2}
-                  className={APP_TEXT.mediumStrong + ' p-1 text-ink'}
+                  numberOfLines={pixels(preview.item.durationMinutes ?? 60, hourHeight) >= 56 ? 2 : 1}
+                  ellipsizeMode="tail"
+                  className={(span >= 4 ? APP_TEXT.small : APP_TEXT.mediumStrong) + ' px-1 pt-1 text-ink'}
                 >
                   {preview.item.place}
                 </Text>
+                <ResizeMark />
               </View>
             </View>
           )}

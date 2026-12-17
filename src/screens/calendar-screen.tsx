@@ -16,7 +16,7 @@ import { MotionPressable as Button } from '../components/motion/motion-pressable
 import { CalendarGrid } from '../components/calendar-grid';
 import { GUTTER, type CalendarScroll } from '../utils/calendar-grid';
 import { useTheme } from '../components/theme-provider';
-import { BackButton } from '../components/back-button';
+import Svg, { Path } from 'react-native-svg';
 import { APP_TEXT } from '../constants/typography';
 import { useCurrentTime } from '../hooks/use-current-time';
 import type { DisplayEvent } from '../types/display-event';
@@ -34,6 +34,21 @@ import {
   TEMPLATE_WEEKDAY_SHORT_LABELS,
   TEMPLATE_WEEKDAYS,
 } from '../utils/templates';
+
+function CalendarArrow({ direction }: { direction: 'back' | 'left' | 'right' }) {
+  const { colors } = useTheme();
+  const paths = {
+    back: 'M21 12H3 M10 5L3 12l7 7',
+    left: 'M15 6l-6 6 6 6',
+    right: 'M9 6l6 6-6 6',
+  };
+  return (
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Path d={paths[direction]} stroke={colors.ink} strokeWidth={2}
+        strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
 
 type Props = {
   selected: Date;
@@ -86,7 +101,7 @@ export function CalendarScreen({
     span === 1
       ? formatResolvedDate(first)
       : (sameMonth ? first.getDate() : formatResolvedDate(first)) +
-        ' – ' +
+        (sameMonth ? '–' : ' – ') +
         formatResolvedDate(last);
   const today = toLocalDateId(now);
   const [focus, setFocus] = useState<string>(() => toLocalDateId(selected));
@@ -178,15 +193,23 @@ export function CalendarScreen({
         >
           Календарь
         </Text>
-        <BackButton onPress={onBack} />
+        <Button
+          accessibilityLabel="Назад"
+          accessibilityRole="button"
+          className="h-[45px] w-[45px] items-center justify-center rounded-full border-[2.5px] border-outline"
+          onPress={onBack}
+        >
+          <CalendarArrow direction="back" />
+        </Button>
       </View>
       <View className="my-2 flex-row items-center">
         <Button
-          className="h-11 w-11 items-center justify-center"
+          className="h-11 w-[45px] items-center justify-center"
+          accessibilityRole="button"
           accessibilityLabel="На день назад"
           onPress={() => navigate(-1)}
         >
-          <Text className={APP_TEXT.large + ' text-ink'}>‹</Text>
+          <CalendarArrow direction="left" />
         </Button>
         <Text
           className={APP_TEXT.mediumStrong + ' flex-1 text-center text-ink'}
@@ -208,11 +231,12 @@ export function CalendarScreen({
             : ''}
         </Text>
         <Button
-          className="h-11 w-11 items-center justify-center"
+          className="h-11 w-[45px] items-center justify-center"
+          accessibilityRole="button"
           accessibilityLabel="На день вперёд"
           onPress={() => navigate(1)}
         >
-          <Text className={APP_TEXT.large + ' text-ink'}>›</Text>
+          <CalendarArrow direction="right" />
         </Button>
       </View>
       <View

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Text, View, type GestureResponderEvent } from 'react-native';
+import { Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 
 import { APP_TEXT } from '../constants/typography';
 import type { CalendarItem } from '../utils/calendar';
@@ -10,7 +10,6 @@ import {
 } from '../utils/calendar-grid';
 import { formatMinutes } from '../utils/time';
 import type { CalendarDragHandlers } from '../hooks/use-calendar-drag';
-import { useTheme } from './theme-provider';
 
 type Props = {
   block: CalendarBlock;
@@ -25,6 +24,15 @@ type Props = {
   setDragging: (active: boolean) => void;
 };
 
+export function ResizeMark() {
+  return (
+    <View
+      pointerEvents="none"
+      className="absolute bottom-[3px] h-[3px] w-1/3 max-w-[26px] self-center rounded-full bg-muted"
+    />
+  );
+}
+
 export function TimeBlock({
   block,
   past,
@@ -37,7 +45,7 @@ export function TimeBlock({
   onResize,
   setDragging,
 }: Props) {
-  const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { item, start, duration, lane, lanes } = block;
   const origin = useRef<number | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
@@ -45,6 +53,12 @@ export function TimeBlock({
   const height = Math.max(17, pixels(minutes, hourHeight) - 3);
   const short = height < 38;
   const narrow = compact || lanes > 1 || short;
+  const inset = lanes > 1 ? 2 : compact ? 4 : 6;
+  const lineHeight = (narrow ? 14 : 16) * fontScale;
+  const top = Math.max(0, Math.min(6, Math.floor((height - lineHeight) / 2)));
+  const available = height - top - 6;
+  const showTime = height >= 64 && available >= lineHeight + 14 * fontScale;
+  const lines = height >= 75 && available >= lineHeight * 2 + (showTime ? 14 * fontScale : 0) ? 2 : 1;
   const end =
     start + minutes === 1440 ? '24:00' : formatMinutes(start + minutes);
   const label = item.arrivalTime + ' – ' + end;
@@ -83,14 +97,18 @@ export function TimeBlock({
         paddingHorizontal: 1,
       }}
     >
-      <View
-        className="flex-1 overflow-hidden rounded-lg bg-canvas"
-        style={{ borderLeftColor: accent, borderLeftWidth: 3 }}
-      >
+      <View className="flex-1 overflow-hidden rounded-lg bg-canvas">
         <View
           pointerEvents="none"
           className="absolute inset-0"
           style={{ backgroundColor: accent, opacity: 0.15 }}
+        />
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute', left: 3, top: 4, bottom: 4,
+            width: 3, borderRadius: 1.5, backgroundColor: accent,
+          }}
         />
         <View
           {...(past ? {} : moveHandlers)}
@@ -102,12 +120,15 @@ export function TimeBlock({
           }
           className="flex-1"
           style={{
-            paddingHorizontal: narrow ? 2 : 6,
-            paddingTop: short ? 0 : 4,
+            paddingLeft: 6 + inset,
+            paddingRight: inset,
+            paddingTop: top,
           }}
         >
           <Text
-            numberOfLines={height >= 75 ? 2 : 1}
+            numberOfLines={lines}
+            ellipsizeMode="tail"
+            style={{ includeFontPadding: false }}
             className={
               (narrow ? APP_TEXT.small : APP_TEXT.mediumStrong) +
               (past ? ' text-muted' : ' text-ink')
@@ -115,7 +136,7 @@ export function TimeBlock({
           >
             {item.place}
           </Text>
-          {height >= 64 && (
+          {showTime && (
             <Text
               adjustsFontSizeToFit
               numberOfLines={1}
@@ -162,10 +183,7 @@ export function TimeBlock({
             onResponderRelease={finish}
             onResponderTerminate={() => finish()}
           >
-            <View
-              className="h-[3px] w-1/3 max-w-[26px] rounded-full"
-              style={{ backgroundColor: colors.ink, opacity: 0.5 }}
-            />
+            {preview !== null && <ResizeMark />}
           </View>
         )}
       </View>
