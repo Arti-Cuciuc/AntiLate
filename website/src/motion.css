@@ -1,23 +1,19 @@
-/* One restrained motion language for controls, demos and scroll reveals. */
+/* The phone and the route line carry the motion; everything else only answers a press. */
 :root { --motion-ease: cubic-bezier(.2,.75,.25,1); }
-@keyframes quiet-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-.reveal-pending { opacity: 0; transform: translateY(8px); }
-.reveal-enter { animation: quiet-enter 1200ms var(--motion-ease) var(--reveal-delay, 0ms) both; }
-.hero-copy.reveal-enter, .hero-product.reveal-enter {
-  animation-timing-function: cubic-bezier(.37,0,.63,1);
-}
-.feature-description, .live-example { animation: quiet-enter 750ms var(--motion-ease); }
-.questions-list details[open] p { animation: quiet-enter 600ms var(--motion-ease); }
-.site-header nav a { position: relative; }
-.site-header nav a::after { content: ''; position: absolute; bottom: -5px; left: 0; right: 0; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 220ms var(--motion-ease); }
-.site-header nav a:hover::after, .site-header nav a:focus-visible::after { transform: scaleX(1); }
-.download-button svg, .text-link svg { transition: translate 220ms var(--motion-ease); }
-.download-button:hover svg { translate: 0 2px; }
-.text-link:hover svg { translate: 3px 0; }
-.timeline-node { transition: background-color 220ms, border-color 220ms, transform 220ms var(--motion-ease); }
-.timeline-step.active .timeline-node { transform: scale(1.15); }
-.feature-options button > svg { transition: opacity 220ms, translate 220ms var(--motion-ease); }
-.feature-options button.active > svg { translate: 3px 0; }
+
+/* Page load: the text is there at once, the phone slides into place. */
+@keyframes settle { from { transform: translateY(56px); } }
+/* On the wrapper, so it never replays when an alarm ends. */
+.morning-phone { animation: settle 1000ms var(--motion-ease); }
+
+/* Screens change like in the app. */
+@keyframes screen-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* An alarm vibrates the phone once. Two names restart it for the next alarm. */
+@keyframes ring-first { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: translateX(-3px) rotate(-.5deg); } 30%, 60%, 90% { transform: translateX(3px) rotate(.5deg); } }
+@keyframes ring-second { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: translateX(-3px) rotate(-.5deg); } 30%, 60%, 90% { transform: translateX(3px) rotate(.5deg); } }
+:is(.app-preview, .app-inline).ringing-preparation { animation: ring-first 420ms linear 120ms; }
+:is(.app-preview, .app-inline):is(.ringing-midpoint, .ringing-departure) { animation: ring-second 420ms linear 120ms; }
 
 /* One direct theme control, with system appearance used by default. */
 .theme-switch { position: relative; display: flex; align-items: center; flex-shrink: 0; }
@@ -46,6 +42,7 @@
 ::view-transition-new(theme-glyph) { animation: glyph-in 525ms var(--motion-ease) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal-pending { opacity: 1; transform: none; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

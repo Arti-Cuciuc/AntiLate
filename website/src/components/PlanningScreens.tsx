@@ -93,3 +93,21 @@ export function CalendarPreview({ onBack }: { onBack: () => void }) {
     </div>
   </section>;
 }
+
+export function BackupPreview({ onBack }: { onBack: () => void }) {
+  const [saved, setSaved] = useState(false);
+  return <section className="preview-page" aria-label="Пример резервной копии">
+    <PreviewHeader title="Резервная копия" onBack={onBack} backLabel="Вернуться к настройкам примера" />
+    <p className="preview-buffer-text" style={PREVIEW_TEXT.medium}>Сохраните файл в облако или отправьте себе. С ним встречи вернутся на новый телефон или после переустановки.</p>
+    <div className="preview-backup-card" aria-live="polite">
+      <p style={PREVIEW_TEXT.medium}>Сейчас в AntiLate</p>
+      <strong style={PREVIEW_TEXT.mediumStrong}>8 встреч · 2 напоминания · 3 шаблона · 3 группы</strong>
+      <p style={PREVIEW_TEXT.medium}>Последняя копия: {saved ? '13 октября' : '12 октября'}</p>
+    </div>
+    <div className="preview-backup-actions" style={PREVIEW_TEXT.mediumStrong}>
+      <button className="primary" onClick={() => setSaved(true)}>Сохранить копию</button>
+      <span>Восстановить из файла</span>
+    </div>
+    {saved && <p className="preview-backup-saved" role="status" style={PREVIEW_TEXT.medium}>Копия сохранена.</p>}
+  </section>;
+}

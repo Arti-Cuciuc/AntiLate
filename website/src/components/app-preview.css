@@ -8,7 +8,6 @@
 .battery { width: 19px; height: 9px; border: 1px solid currentColor; border-radius: 2px; position: relative; }
 .battery:after { content: ''; position: absolute; top: 1px; left: 1px; bottom: 1px; width: 13px; background: currentColor; border-radius: 1px; }
 .preview-nav { position: absolute; z-index: 3; top: var(--preview-nav-top); left: 50%; transform: translateX(-50%); width: calc(100% - 36px); height: var(--preview-nav-height); border-radius: 28px; border: 1.5px solid var(--preview-nav-border); background: var(--preview-nav); display: flex; justify-content: space-between; align-items: center; padding-inline: 8px; transition: width 240ms ease; }
-.preview-nav-collapsed { width: calc((100% - 36px) * .85); }
 .preview-settings, .preview-plus { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; flex-shrink: 0; }
 .preview-settings:hover { background: var(--preview-divider); }
 .preview-brand { position: absolute; left: 48px; right: 48px; top: 0; bottom: 0; display: grid; place-items: center; }
@@ -64,10 +63,11 @@
 .preview-page-header { height: 45px; display: flex; align-items: center; justify-content: space-between; }
 .preview-back { width: 45px; height: 45px; flex-shrink: 0; border: 2.5px solid var(--preview-outline); border-radius: 22.5px; display: grid; place-items: center; font-size: 24px; line-height: 28px; }
 .preview-settings-list { margin-top: 28px; border: 2.5px solid var(--preview-outline); border-radius: 24px; overflow: hidden; background: var(--preview-canvas); }
-.preview-settings-row { height: 62px; gap: 8px; display: flex; align-items: center; justify-content: space-between; padding-inline: 18px; }
+.preview-settings-row { width: 100%; height: 62px; gap: 8px; display: flex; align-items: center; justify-content: space-between; padding-inline: 18px; }
 .preview-settings-row + .preview-settings-row { border-top: 1.5px solid var(--preview-divider); }
-.preview-settings-row p { color: var(--preview-muted); margin-left: auto; }
-.preview-settings-row > span { font-size: 22px; color: var(--preview-placeholder); }
+.preview-settings-row:disabled { opacity: 1; cursor: default; }
+.preview-settings-row > span { color: var(--preview-muted); margin-left: auto; }
+.preview-settings-row > i { font-size: 22px; font-style: normal; color: var(--preview-placeholder); }
 .preview-form-page { display: flex; flex-direction: column; }
 .preview-form-fields { display: flex; flex-direction: column; gap: 17px; margin-top: 24px; }
 .preview-form-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
@@ -96,7 +96,7 @@
 .preview-alarm { display: flex; flex-direction: column; padding-bottom: 28px; }
 .preview-alarm-brand { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; }
 .preview-alarm-brand i { width: 10px; height: 10px; border-radius: 50%; }
-.preview-alarm-body { margin-top: 36px; animation: quiet-enter 340ms var(--motion-ease); }
+.preview-alarm-body { margin-top: 36px; animation: screen-in 300ms var(--motion-ease); }
 .preview-alarm-body h3 { text-align: center; }
 .preview-alarm-card { margin-top: 20px; height: 160px; padding: 14px 18px 18px; border-radius: 24px; display: flex; flex-direction: column; background: var(--preview-feature); color: var(--preview-on-feature); }
 .preview-alarm-card p, .preview-alarm-card .preview-event-bottom { color: var(--preview-feature-muted); }
@@ -104,6 +104,13 @@
 .preview-alarm-divider { height: 1px; background: var(--preview-feature-divider); flex-shrink: 0; }
 .preview-alarm-actions { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
 .preview-alarm-actions button { height: 58px; border: 2.5px solid var(--preview-outline); border-radius: 24px; background: var(--preview-canvas); }
+/* Inline on phones: the page already shows the time and the title. */
+.app-inline { margin-top: 20px; color: var(--preview-ink); zoom: .9; }
+.app-inline .preview-countdown { margin-top: 0; }
+.app-inline .preview-alarm { position: static; padding: 0; overflow: visible; }
+.app-inline .preview-alarm-brand, .app-inline .preview-alarm-body h3 { display: none; }
+.app-inline .preview-alarm-body, .app-inline .preview-alarm-card { margin-top: 0; }
+.app-inline .preview-alarm-actions { margin-top: 12px; }
 .preview-alarm-actions .primary { border-color: var(--preview-action); background: var(--preview-action); color: var(--preview-on-action); }
 .preview-buffer-text { margin-top: 24px; color: var(--preview-muted); }
 .preview-buffer-options { display: flex; gap: 8px; margin-top: 16px; }
@@ -113,6 +120,13 @@
 .preview-buffer-example p, .preview-buffer-example span > span { color: var(--preview-feature-muted); }
 .preview-buffer-example > div { display: flex; justify-content: space-between; margin-top: 16px; }
 .preview-buffer-example > div > span { display: flex; flex-direction: column; align-items: center; font-variant-numeric: tabular-nums; }
+.preview-backup-card { margin-top: 16px; padding: 18px; border-radius: 24px; background: var(--preview-feature); color: var(--preview-on-feature); }
+.preview-backup-card p { color: var(--preview-feature-muted); }
+.preview-backup-card strong { display: block; margin: 8px 0 16px; }
+.preview-backup-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.preview-backup-actions > * { height: 58px; display: grid; place-items: center; border: 2.5px solid var(--preview-outline); border-radius: 20px; background: var(--preview-canvas); }
+.preview-backup-actions .primary { border-color: var(--preview-action); background: var(--preview-action); color: var(--preview-on-action); }
+.preview-backup-saved { margin-top: 16px; text-align: center; animation: screen-in 240ms var(--motion-ease); }
 .preview-calendar { display: flex; flex-direction: column; padding-bottom: 0; }
 .preview-calendar .preview-page-header { flex-shrink: 0; }
 .preview-calendar-range { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-block: 8px; padding-inline: 16px; }
@@ -174,10 +188,9 @@
 .preview-appearance-note { margin-top: 20px; color: var(--preview-muted); }
 
 /* The landing page owns vertical gestures, including over the phone demos. */
-.app-preview { touch-action: pan-x pan-y pinch-zoom; }
+.app-preview, .app-inline { touch-action: pan-x pan-y pinch-zoom; }
 .preview-filters, .preview-group-choices { overscroll-behavior: auto; }
-.preview-screen-transition { position: absolute; inset: 0; animation: quiet-enter 340ms cubic-bezier(.2,.75,.25,1); }
-.preview-event-list { animation: quiet-enter 280ms ease-out; }
+.preview-screen-transition { position: absolute; inset: 0; animation: screen-in 300ms var(--motion-ease); }
 .app-preview, .preview-scene, .preview-page, .preview-nav, .preview-system-navigation,
 .preview-countdown, .preview-group-card, .preview-template-card, .preview-settings-list,
 .preview-appearance-option { transition: background-color 240ms ease, color 240ms ease, border-color 180ms ease; }

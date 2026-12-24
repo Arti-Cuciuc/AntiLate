@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PREVIEW_TEXT } from '../lib/app-design';
+import type { PreviewScreen } from './AppPreview';
 
 export function PreviewHeader({ title, onBack, backLabel = 'Вернуться на главный экран примера' }: { title: string; onBack: () => void; backLabel?: string }) {
   return <header className="preview-page-header">
@@ -8,21 +9,22 @@ export function PreviewHeader({ title, onBack, backLabel = 'Вернуться �
   </header>;
 }
 
-// Navigation and place suggestions work; settings and form fields are not editable.
-export function SettingsPreview({ onBack, dark }: { onBack: () => void; dark: boolean }) {
-  const rows = [
-    ['Группы', '3 из 8'],
-    ['Шаблоны встреч', '3 из 12'],
-    ['Запас времени', '10 мин'],
-    ['Уведомления', 'Настроены'],
-    ['Тема', dark ? 'Тёмная' : 'Светлая'],
-    ['О приложении', '2.0.0'],
-  ];
-  return <section className="preview-page" aria-label="Экран настроек — демонстрация">
+const SETTINGS: { title: string; detail: string; screen?: PreviewScreen }[] = [
+  { title: 'Группы', detail: '3 из 8', screen: 'groups' },
+  { title: 'Шаблоны встреч', detail: '3 из 12', screen: 'templates' },
+  { title: 'Запас времени', detail: '10 мин', screen: 'buffer' },
+  { title: 'Резервная копия', detail: '12 октября', screen: 'backup' },
+  { title: 'Уведомления', detail: 'Настроены' },
+  { title: 'Тема', detail: '', screen: 'appearance' },
+  { title: 'О приложении', detail: '2.0.0' },
+];
+
+export function SettingsPreview({ onBack, onOpen, dark }: { onBack: () => void; onOpen: (screen: PreviewScreen) => void; dark: boolean }) {
+  return <section className="preview-page" aria-label="Пример настроек">
     <PreviewHeader title="Настройки" onBack={onBack} />
-    <div className="preview-settings-list">{rows.map(([title, detail]) => <div className="preview-settings-row" key={title}>
-      <h4 style={PREVIEW_TEXT.mediumStrong}>{title}</h4><p style={PREVIEW_TEXT.medium}>{detail}</p><span aria-hidden="true">›</span>
-    </div>)}</div>
+    <div className="preview-settings-list">{SETTINGS.map(({ title, detail, screen }) => <button className="preview-settings-row" key={title} disabled={!screen} onClick={() => screen && onOpen(screen)}>
+      <strong style={PREVIEW_TEXT.mediumStrong}>{title}</strong><span style={PREVIEW_TEXT.medium}>{detail || (dark ? 'Тёмная' : 'Светлая')}</span>{screen && <i aria-hidden="true">›</i>}
+    </button>)}</div>
   </section>;
 }
 

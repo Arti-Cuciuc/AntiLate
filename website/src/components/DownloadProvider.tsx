@@ -33,11 +33,11 @@ export function DownloadProvider({ children }: { children: ReactNode }) {
   return <DownloadContext.Provider value={{ busy, error, download }}>{children}</DownloadContext.Provider>;
 }
 
-export function DownloadButton({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
+export function DownloadButton({ compact = false }: { compact?: boolean }) {
   const context = useContext(DownloadContext)!;
-  return <button className={`download-button ${light ? 'download-button-light' : ''} ${compact ? 'download-button-compact' : ''}`}
-    onClick={() => void context.download()} disabled={context.busy} aria-busy={context.busy}>
-    <span>{context.busy ? 'Проверяем релиз…' : 'Скачать APK'}</span><Arrow direction="down" />
+  return <button className={`download-button ${compact ? 'download-button-compact' : ''}`}
+    aria-label={compact ? 'Скачать APK' : undefined} onClick={() => void context.download()} disabled={context.busy} aria-busy={context.busy}>
+    <span>{context.busy ? (compact ? 'Ищем…' : 'Ищем файл…') : compact ? 'Скачать' : 'Скачать APK'}</span><Arrow direction="down" />
   </button>;
 }
 
