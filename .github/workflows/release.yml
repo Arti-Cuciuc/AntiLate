@@ -1,0 +1,25 @@
+name: Release APK
+
+# Publishes the APK described in release/ when a version tag is pushed.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify the APK
+        run: |
+          curl -fsSL --retry 3 -o AntiLate.apk "$(jq -r .url release/apk.json)"
+          echo "$(jq -r .sha256 release/apk.json)  AntiLate.apk" | sha256sum --check
+          test "v$(jq -r .version release/apk.json)" = "$GITHUB_REF_NAME"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" AntiLate.apk --verify-tag --latest --title "AntiLate ${GITHUB_REF_NAME#v}" --notes-file release/notes.md
