@@ -11,3 +11,9 @@ export function SettingsIcon({ size = 19, strokeWidth = 1.7 }: { size?: number; 
     <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth={strokeWidth} />
   </svg>;
 }
+
+export function CalendarIcon() {
+  return <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="16" rx="4" /><path d="M8 3v4m8-4v4M3 10h18M8 15h2m4 0h2" />
+  </svg>;
+}

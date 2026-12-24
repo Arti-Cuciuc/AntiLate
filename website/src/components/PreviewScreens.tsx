@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { PREVIEW_TEXT } from '../lib/app-design';
 
 export function PreviewHeader({ title, onBack, backLabel = 'Вернуться на главный экран примера' }: { title: string; onBack: () => void; backLabel?: string }) {
@@ -7,43 +8,58 @@ export function PreviewHeader({ title, onBack, backLabel = 'Вернуться �
   </header>;
 }
 
-// Presentation only: navigation works, settings and form fields are not editable.
+// Navigation and place suggestions work; settings and form fields are not editable.
 export function SettingsPreview({ onBack, dark }: { onBack: () => void; dark: boolean }) {
   const rows = [
-    ['Группы', 'Названия и цвета для сортировки'],
-    ['Шаблоны встреч', 'Быстрое создание планов'],
-    ['Уведомления', 'Полный экран, вибрация и точное время'],
+    ['Группы', '3 из 8'],
+    ['Шаблоны встреч', '3 из 12'],
+    ['Запас времени', '10 мин'],
+    ['Уведомления', 'Настроены'],
     ['Тема', dark ? 'Тёмная' : 'Светлая'],
-    ['О приложении', 'Версия и информация'],
+    ['О приложении', '2.0.0'],
   ];
   return <section className="preview-page" aria-label="Экран настроек — демонстрация">
     <PreviewHeader title="Настройки" onBack={onBack} />
     <div className="preview-settings-list">{rows.map(([title, detail]) => <div className="preview-settings-row" key={title}>
-      <div><h4 style={PREVIEW_TEXT.mediumStrong}>{title}</h4><p style={PREVIEW_TEXT.small}>{detail}</p></div><span aria-hidden="true">›</span>
+      <h4 style={PREVIEW_TEXT.mediumStrong}>{title}</h4><p style={PREVIEW_TEXT.medium}>{detail}</p><span aria-hidden="true">›</span>
     </div>)}</div>
   </section>;
 }
 
-function Field({ label, example, numeric = false, minutes = false }: { label: string; example: string; numeric?: boolean; minutes?: boolean }) {
+function Field({ label, example, value, numeric = false, minutes = false }: { label: string; example: string; value?: string | number; numeric?: boolean; minutes?: boolean }) {
   return <div className="preview-form-field">
     <span className="preview-field-label" style={PREVIEW_TEXT.mediumStrong}>{label}</span>
-    <div className={'preview-input ' + (label === 'КОММЕНТАРИЙ' ? 'preview-input-comment' : '')}>
-      <span style={numeric ? PREVIEW_TEXT.large : PREVIEW_TEXT.medium}>{example}</span>
+    <div className={'preview-input ' + (label === 'КОММЕНТАРИЙ' ? 'preview-input-comment' : '') + (value === undefined ? '' : ' filled')}>
+      <span style={numeric ? PREVIEW_TEXT.large : PREVIEW_TEXT.medium}>{value ?? example}</span>
       {minutes && <span style={PREVIEW_TEXT.small}>мин</span>}
     </div>
   </div>;
 }
 
+const PLACES = [
+  { place: 'Университет', travel: 35, preparation: 20, group: 'Учёба' },
+  { place: 'Gym One', travel: 15, preparation: 15, group: 'Личное' },
+  { place: 'Офис', travel: 30, preparation: 20, group: 'Работа' },
+];
+const FORM_GROUPS = [['Без группы', ''], ['Учёба', '#0284C7'], ['Личное', '#9F1239'], ['Работа', '#4F46E5']];
+
 export function NewEventPreview({ onBack }: { onBack: () => void }) {
+  const [selected, setSelected] = useState<(typeof PLACES)[number]>();
+  const group = selected?.group ?? 'Без группы';
   return <section className="preview-page preview-form-page" aria-label="Новая встреча — демонстрация формы">
     <PreviewHeader title="Новая встреча" onBack={onBack} />
     <div className="preview-form-fields">
-      <Field label="МЕСТО" example="Например, Gym One" />
+      <div className="preview-place-field">
+        <Field label="МЕСТО" example="Например, Gym One" value={selected?.place} />
+        <div className="preview-places" role="group" aria-label="Подсказки мест">{PLACES.map(item => <button key={item.place} aria-pressed={item === selected} onClick={() => setSelected(item === selected ? undefined : item)}>
+          <strong style={PREVIEW_TEXT.mediumStrong}>{item.place}</strong><span style={PREVIEW_TEXT.small}>Дорога {item.travel} · Сборы {item.preparation}</span>
+        </button>)}</div>
+      </div>
       <Field label="КОММЕНТАРИЙ" example="Например, встреча с Максимом" />
       <div className="preview-form-times">
         <Field label="БЫТЬ К" example="14:30" numeric />
-        <Field label="В ДОРОГЕ" example="30" numeric minutes />
-        <Field label="НА СБОРЫ" example="30" numeric minutes />
+        <Field label="В ДОРОГЕ" example="30" value={selected?.travel} numeric minutes />
+        <Field label="НА СБОРЫ" example="30" value={selected?.preparation} numeric minutes />
       </div>
       <div className="preview-form-field"><span className="preview-field-label" style={PREVIEW_TEXT.mediumStrong}>ДАТА</span>
         <div className="preview-choice-frame preview-date-choices" style={PREVIEW_TEXT.medium}>
@@ -52,8 +68,7 @@ export function NewEventPreview({ onBack }: { onBack: () => void }) {
       </div>
       <div className="preview-form-field"><span className="preview-field-label" style={PREVIEW_TEXT.mediumStrong}>ГРУППА</span>
         <div className="preview-choice-frame preview-group-choices" style={PREVIEW_TEXT.medium}>
-          <span className="selected" style={PREVIEW_TEXT.mediumStrong}><i className="chip-dot chip-dot-empty" />Без группы</span>
-          <span><i className="chip-dot" />Личное</span><span><i className="chip-dot chip-dot-work" />Работа</span>
+          {FORM_GROUPS.map(([name, color]) => <span key={name} className={name === group ? 'selected' : ''} style={name === group ? PREVIEW_TEXT.mediumStrong : undefined}><i className={'chip-dot ' + (color ? '' : 'chip-dot-empty')} style={color ? { background: color } : undefined} />{name}</span>)}
         </div>
       </div>
     </div>

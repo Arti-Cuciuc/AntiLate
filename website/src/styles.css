@@ -107,7 +107,7 @@ h2 { font-size: clamp(32px, 4vw, 48px); font-weight: 800; line-height: 1.16; let
 .features-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 80px; align-items: center; }
 .feature-copy h2 span { color: var(--color-muted); }
 .feature-options { margin-top: 32px; }
-.feature-options button { display: flex; align-items: center; gap: 18px; width: 100%; text-align: left; padding: 22px 0; border-bottom: 1px solid var(--color-divider); font-size: 15px; color: var(--color-muted); }
+.feature-options button { display: flex; align-items: center; gap: 18px; width: 100%; text-align: left; padding: 12px 0; border-bottom: 1px solid var(--color-divider); font-size: 15px; color: var(--color-muted); }
 .feature-options button > svg { margin-left: auto; opacity: 0; transition: opacity 220ms, translate 220ms var(--motion-ease); }
 .feature-options button.active { color: var(--color-ink); font-weight: 800; }
 .feature-options button.active > svg, .feature-options button:hover > svg { opacity: 1; }
@@ -174,8 +174,11 @@ h2 { font-size: clamp(32px, 4vw, 48px); font-weight: 800; line-height: 1.16; let
   .example-label { display: none; }
   .features-section { padding-block: 64px; }
   .features-grid { grid-template-columns: 1fr; gap: 35px; }
-  .feature-options { margin-top: 24px; }
-  .feature-options button { font-size: 14px; padding-block: 20px; }
+  /* Compact chips keep the phone close to the list of features. */
+  .feature-options { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .feature-options button { width: auto; min-height: 44px; font-size: 12px; padding: 8px 14px; border: 1.5px solid var(--color-divider); border-radius: 22px; }
+  .feature-options button.active { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+  .feature-options .feature-number, .feature-options button > svg { display: none; }
   .feature-description { min-height: 112px; }
   .feature-description p { font-size: 13px; }
   .privacy-note { margin-top: 14px; }
