@@ -3,17 +3,19 @@ const assert = require('node:assert/strict');
 const createLoader = require('./load-typescript.cjs');
 
 function setup(events = [], templates = []) {
-  let state = {plans:{},activeAlarm:null,soundEnabled:false};
+  let state = {departures:{},plans:{},activeAlarm:null,soundEnabled:false,bufferMinutes:0};
   const cancelled = [], scheduled = [];
-  let stopped = 0;
+  let stopped = 0, left = 0;
+  const screen = {interrupts:false,opened:0};
   const api = {
     createChannel:async()=>{},getNotificationSettings:async()=>({authorizationStatus:1,android:{alarm:1}}),
     isBatteryOptimizationEnabled:async()=>false,getChannel:async()=>({vibration:true,importance:4}),
     getTriggerNotifications:async()=>[],createTriggerNotification:async(n,t)=>{scheduled.push({notification:n,trigger:t});return n.id;},
     cancelNotification:async id=>cancelled.push(id),stopForegroundService:async()=>{},getInitialNotification:async()=>null,
   };
-  const native={canUseFullScreenIntent:()=>true,hasVibrator:()=>true,startAlarmVibration:()=>{},stopAlarmVibration:()=>{stopped++;}};
-  const pkg={default:api,EventType:{DELIVERED:1},AndroidImportance:{HIGH:4},AndroidVisibility:{PUBLIC:1},AndroidCategory:{ALARM:'alarm'},
+  const native={canOpenOverApps:()=>true,leaveAlarmScreen:interrupted=>{if(interrupted) left++;},
+    openAlarmScreen:()=>{screen.opened++;return screen.interrupts;},canUseFullScreenIntent:()=>true,hasVibrator:()=>true,startAlarmVibration:()=>{},stopAlarmVibration:()=>{stopped++;}};
+  const pkg={default:api,EventType:{DELIVERED:1,PRESS:2,ACTION_PRESS:3},AndroidImportance:{HIGH:4},AndroidVisibility:{PUBLIC:1},AndroidCategory:{ALARM:'alarm'},
     AuthorizationStatus:{AUTHORIZED:1},AndroidNotificationSetting:{DISABLED:0},TriggerType:{TIMESTAMP:0},AlarmType:{SET_EXACT_AND_ALLOW_WHILE_IDLE:0}};
   const load = createLoader({
     'react-native':{Platform:{OS:'android'}},'../../modules/antilate-alarm/src':native,
@@ -22,11 +24,14 @@ function setup(events = [], templates = []) {
     '../storage/notifications-storage':{
       loadNotificationState:async()=>structuredClone(state),
       updateNotificationState:async f=>{state=await f(state);return state;},
-      setStoredActiveAlarm:async alarm=>{state.activeAlarm=alarm;},setNotificationSoundEnabled:async enabled=>{state.soundEnabled=enabled;},
+      setStoredActiveAlarm:async alarm=>{state.activeAlarm=alarm;},setStoredDeparture:async (event,leftAt)=>{
+        state.departures=load('src/utils/departures.ts').withDeparture(state.departures,event,leftAt);},
+      setNotificationSoundEnabled:async enabled=>{state.soundEnabled=enabled;},
     },
     './notifee-runtime':{getNotifeePackage:()=>pkg,hasNotificationRuntime:()=>true},
   });
-  return {service:load('src/notifications/notification-service.ts'),plan:load('src/utils/notification-plan.ts'),api,cancelled,scheduled,
+  return {service:load('src/notifications/notification-service.ts'),plan:load('src/utils/notification-plan.ts'),api,cancelled,scheduled,screen,
+    departures:load('src/utils/departures.ts'),get left(){return left;},
     get state(){return state;},get stopped(){return stopped;}};
 }
 
@@ -94,15 +99,19 @@ test('changing then skipping a Friday replaces both signals and restores next we
   const now=new Date(2040,0,1);
   const sync=template=>s.service.syncMeetingNotifications([], [template], now);
   await sync(t);
+  assert.equal(s.scheduled.length,4); // this Friday and the next one
   const day=s.scheduled[0].notification.data.eventDate;
   const moved={...t,calendarMoves:{[day]:{eventDate:day,arrivalTime:'11:00'}}};
   await sync(moved);
   assert.equal(s.cancelled.length,2);
-  assert.equal(s.scheduled[2].notification.data.arrivalTime,'11:00');
+  assert.equal(s.scheduled[4].notification.data.arrivalTime,'11:00');
   await sync({...moved,skippedDates:{[day]:true}});
   assert.equal(s.cancelled.length,4);
-  assert.equal(s.scheduled[4].notification.data.arrivalTime,'08:00');
-  assert.equal(s.scheduled[4].trigger.timestamp-s.scheduled[0].trigger.timestamp,7*86400000);
+  // Next week was already armed and stays untouched.
+  assert.equal(s.scheduled.length,6);
+  assert.equal(s.scheduled[2].trigger.timestamp-s.scheduled[0].trigger.timestamp,7*86400000);
+  assert.ok(!s.cancelled.includes(s.scheduled[2].notification.id));
+  assert.deepEqual(Object.keys(s.state.plans),[s.scheduled[2].notification.data.eventId]);
 });
 
 test('one-off travel and preparation replace both alarms without changing arrival',async()=>{
@@ -115,8 +124,8 @@ test('one-off travel and preparation replace both alarms without changing arriva
   const changed={...t,calendarMoves:{[day]:{eventDate:day,arrivalTime:'08:00',travelMinutes:10,preparationMinutes:35}}};
   await s.service.syncMeetingNotifications([], [changed], now);
   assert.equal(s.cancelled.length,2);
-  assert.equal(s.scheduled[2].trigger.timestamp-s.scheduled[0].trigger.timestamp,5*60000);
-  assert.equal(s.scheduled[3].trigger.timestamp-s.scheduled[1].trigger.timestamp,20*60000);
+  assert.equal(s.scheduled[4].trigger.timestamp-s.scheduled[0].trigger.timestamp,5*60000);
+  assert.equal(s.scheduled[5].trigger.timestamp-s.scheduled[1].trigger.timestamp,20*60000);
 });
 
 test('moving a reminder cancels its old signal and schedules the new time',async()=>{
@@ -159,4 +168,175 @@ test('concurrent sync is idempotent and sound migration preserves midpoint trigg
   assert.deepEqual(s.scheduled[2].trigger,trigger);
   assert.equal(s.cancelled.length,0);
   assert.equal(s.state.plans.one.midpointNotificationId,payload.notificationId);
+});
+
+const meeting = {id:'m',place:'Test',eventDate:'2040-01-05',arrivalTime:'11:30',
+  travelMinutes:17,preparationMinutes:20,state:'planned',groupId:null};
+
+test('time zone change moves both signals to the new local time once', async t => {
+  const zone = process.env.TZ;
+  t.after(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+  for (const next of ['Europe/London','Asia/Tokyo']) {
+    process.env.TZ = 'Europe/Chisinau';
+    const s = setup();
+    await s.service.syncMeetingNotifications([meeting],[]);
+    process.env.TZ = next;
+    await s.service.syncMeetingNotifications([meeting],[]);
+    await s.service.syncMeetingNotifications([meeting],[]);
+    assert.equal(s.scheduled.length,4);
+    assert.deepEqual(s.cancelled,s.scheduled.slice(0,2).map(x=>x.notification.id));
+    assert.deepEqual(s.scheduled.slice(2).map(x=>x.trigger.timestamp),
+      [new Date(2040,0,5,10,53).getTime(),new Date(2040,0,5,11,13).getTime()]);
+  }
+});
+
+test('a new process arms stored signals again once, including a snoozed one', async () => {
+  const before = setup();
+  await before.service.syncMeetingNotifications([meeting],[]);
+  const s = setup();
+  s.state.plans = structuredClone(before.state.plans);
+  s.state.plans.m.midpointNotificationId = 'antilate_midpoint_m';
+  await s.service.syncMeetingNotifications([meeting],[]);
+  await s.service.syncMeetingNotifications([meeting],[]);
+  assert.deepEqual(s.scheduled.map(x=>x.notification.id),
+    ['antilate_preparation_m','antilate_midpoint_m','antilate_departure_m']);
+  assert.equal(s.cancelled.length,0);
+  assert.equal(s.state.plans.m.midpointNotificationId,'antilate_midpoint_m');
+});
+
+test('arming again never replays a preparation signal that was already due', async () => {
+  const before = setup();
+  await before.service.syncMeetingNotifications([meeting],[]);
+  const s = setup();
+  s.state.plans = structuredClone(before.state.plans);
+  await s.service.syncMeetingNotifications([meeting],[],new Date(2040,0,5,11,0));
+  assert.deepEqual(s.scheduled.map(x=>x.notification.data.stage),['departure']);
+});
+
+test('restored notification access arms signals again', async () => {
+  const s = setup();
+  await s.service.syncMeetingNotifications([meeting],[]);
+  const settings = s.api.getNotificationSettings;
+  s.api.getNotificationSettings = async () => ({authorizationStatus:1,android:{alarm:0}});
+  await s.service.syncMeetingNotifications([meeting],[]);
+  assert.equal(s.scheduled.length,2);
+  s.api.getNotificationSettings = settings;
+  await s.service.syncMeetingNotifications([meeting],[]);
+  assert.equal(s.scheduled.length,4);
+});
+
+test('a signal ringing at the old zone time is not dismissed by its rescheduling', async t => {
+  const zone = process.env.TZ;
+  t.after(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+  process.env.TZ = 'Europe/Chisinau';
+  const s = setup([meeting]);
+  let deliver;
+  s.api.onBackgroundEvent = handler => { deliver = handler; };
+  s.api.registerForegroundService = () => {};
+  s.service.registerNotificationBackgroundHandlers();
+  await s.service.syncMeetingNotifications([meeting],[]);
+  const {notification} = s.scheduled[1];
+  process.env.TZ = 'Europe/London';
+  await deliver({type:1,detail:{notification}});
+  assert.ok(!s.cancelled.includes(notification.id));
+  assert.equal(s.scheduled.at(-1).trigger.timestamp,new Date(2040,0,5,11,13).getTime());
+});
+
+test('daily series stay armed two weeks ahead and share the trigger budget fairly', async () => {
+  const daily=id=>({id,place:id,arrivalTime:'08:00',travelMinutes:30,preparationMinutes:20,
+    recurrence:{isEnabled:true,weekdays:[1,2,3,4,5,6,7]}});
+  const now=new Date(2040,0,1);
+  const one=setup();
+  await one.service.syncMeetingNotifications([], [daily('a')], now);
+  assert.equal(one.scheduled.length,30);
+  const many=setup();
+  await many.service.syncMeetingNotifications([], ['a','b','c'].map(daily), now);
+  assert.equal(many.scheduled.length,48);
+  const days=Object.keys(many.state.plans).map(id=>id.slice(-10));
+  assert.equal(new Set(days).size,8);
+  // Rare series still get their only occurrence beyond the window.
+  const far=setup();
+  const skipped=Object.fromEntries(['06','13'].map(d=>['2040-01-'+d,true]));
+  await far.service.syncMeetingNotifications([], [{...daily('f'),skippedDates:skipped,
+    recurrence:{isEnabled:true,weekdays:[5]}}], now);
+  assert.equal(far.scheduled[0].notification.data.eventDate,'2040-01-20');
+});
+
+test('leaving early cancels signals; undo restores only future ones', async () => {
+  const s=setup();
+  await s.service.syncMeetingNotifications([meeting],[]);
+  s.state.departures=s.departures.withDeparture({},meeting,Date.now());
+  const during=new Date(2040,0,5,11,0);
+  await s.service.syncMeetingNotifications([meeting],[],during);
+  await s.service.syncMeetingNotifications([meeting],[],during);
+  assert.deepEqual(s.cancelled,['antilate_preparation_m','antilate_departure_m']);
+  assert.equal(s.scheduled.length,2);
+  s.state.departures=s.departures.withDeparture(s.state.departures,meeting,null);
+  await s.service.syncMeetingNotifications([meeting],[],during);
+  await s.service.syncMeetingNotifications([meeting],[],during);
+  assert.deepEqual(s.scheduled.slice(2).map(x=>x.notification.data.stage),['departure']);
+});
+
+test('moving a meeting after leaving arms it again', async () => {
+  const s=setup();
+  await s.service.syncMeetingNotifications([meeting],[]);
+  s.state.departures=s.departures.withDeparture({},meeting,Date.now());
+  await s.service.syncMeetingNotifications([meeting],[]);
+  await s.service.syncMeetingNotifications([{...meeting,arrivalTime:'15:00'}],[]);
+  assert.equal(s.scheduled.length,4);
+  assert.equal(s.scheduled[3].notification.data.arrivalTime,'15:00');
+});
+
+test('alarm opens its screen, then every button answers and returns to the previous app', async () => {
+  for (const [stage,action] of [['preparation','acknowledge'],['preparation','snooze'],['departure','left']]) {
+    const s=setup([meeting]);
+    let deliver;
+    s.api.onBackgroundEvent=handler=>{deliver=handler;};
+    s.api.registerForegroundService=()=>{};
+    s.service.registerNotificationBackgroundHandlers();
+    await s.service.syncMeetingNotifications([meeting],[]);
+    const payload=s.plan.createAlarmPayload(meeting,stage);
+    s.screen.interrupts=true;
+    await deliver({type:1,detail:{notification:{data:s.plan.serializeAlarmPayload(payload)}}});
+    assert.equal(s.screen.opened,1);
+    assert.equal(s.state.activeAlarm.stage,stage);
+    await s.service.performAlarmAction(payload,action);
+    assert.equal(s.state.activeAlarm,null);
+    assert.equal(s.stopped,1);
+    assert.equal(s.left,1);
+    assert.ok(s.cancelled.includes(payload.notificationId));
+    assert.equal(Boolean(s.departures.getDeparture(s.state.departures,meeting)),action==='left');
+    assert.equal(s.scheduled.some(x=>x.notification.data.stage==='midpoint'),action==='snooze');
+  }
+});
+
+test('an alarm answered inside AntiLate does not close the app', async () => {
+  const s=setup();
+  s.state.activeAlarm=s.plan.createTestAlarmPayload(Date.now());
+  await s.service.performAlarmAction(s.state.activeAlarm,'acknowledge');
+  assert.equal(s.left,0);
+});
+
+test('changing the buffer moves pending signals once', async () => {
+  const s=setup();
+  await s.service.syncMeetingNotifications([meeting],[]);
+  s.state.bufferMinutes=10;
+  await s.service.syncMeetingNotifications([meeting],[]);
+  await s.service.syncMeetingNotifications([meeting],[]);
+  assert.deepEqual(s.scheduled.slice(2).map(x=>x.trigger.timestamp),
+    [new Date(2040,0,5,10,43).getTime(),new Date(2040,0,5,11,3).getTime()]);
+});
+
+test('changing the buffer during preparation moves departure without ringing preparation again', async () => {
+  const date=new Date(Date.now()+60*60_000);
+  const pad=n=>String(n).padStart(2,'0');
+  const soon={...meeting,travelMinutes:20,preparationMinutes:60,
+    eventDate:`${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`,
+    arrivalTime:`${pad(date.getHours())}:${pad(date.getMinutes())}`};
+  const s=setup();
+  await s.service.syncMeetingNotifications([soon],[]);
+  assert.deepEqual(s.scheduled.map(x=>x.notification.data.stage),['preparation','departure']);
+  s.state.bufferMinutes=10;
+  await s.service.syncMeetingNotifications([soon],[]);
+  assert.deepEqual(s.scheduled.slice(2).map(x=>x.notification.data.stage),['departure']);
 });

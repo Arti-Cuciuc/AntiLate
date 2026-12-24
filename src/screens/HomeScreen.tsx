@@ -24,11 +24,14 @@ import { SCHEDULE_FILTER_ID } from '../constants/templates';
 import { APP_TEXT } from '../constants/typography';
 import { useCurrentTime } from '../hooks/use-current-time';
 import type { DisplayEvent } from '../types/display-event';
+import type { DepartureMarks } from '../types/notification';
 import type { Group } from '../types/group';
 import type { MeetingTemplate } from '../types/template';
+import { withBuffer } from '../utils/buffer';
 import { cn } from '../utils/cn';
 import { formatEventDateLabel } from '../utils/date';
 import { isFutureEvent, sortEventsByDeparture } from '../utils/events';
+import { getDeparture } from '../utils/departures';
 import { getGroup } from '../utils/groups';
 import { getNextRecurringEvents } from '../utils/templates';
 
@@ -37,6 +40,9 @@ type HomeScreenProps = {
   events: DisplayEvent[];
   templates: MeetingTemplate[];
   remindersExpanded: boolean;
+  departures: DepartureMarks;
+  bufferMinutes: number;
+  onDepartedChange: (event: DisplayEvent, left: boolean) => void;
   onCalendarPress: () => void;
   onAddPress: () => void;
   onEventPress: (event: DisplayEvent) => void;
@@ -49,6 +55,9 @@ export function HomeScreen({
   events,
   templates,
   remindersExpanded,
+  departures,
+  bufferMinutes,
+  onDepartedChange,
   onCalendarPress,
   onAddPress,
   onEventPress,
@@ -68,15 +77,18 @@ export function HomeScreen({
   const [selectedGroup, setSelectedGroup] =
     useState<GroupFilterValue>(ALL_GROUPS_FILTER_ID);
   const recurringEvents = useMemo(
-    () => getNextRecurringEvents(templates, currentTime),
-    [currentTime, templates],
+    () => getNextRecurringEvents(templates, currentTime)
+      .map((event) => withBuffer(event, bufferMinutes)),
+    [bufferMinutes, currentTime, templates],
   );
   const displayEvents = useMemo(
     () => [
-      ...events.filter((event) => event.kind !== 'reminder' && isFutureEvent(event, currentTime)),
+      ...events
+        .filter((event) => event.kind !== 'reminder' && isFutureEvent(event, currentTime))
+        .map((event) => withBuffer(event, bufferMinutes)),
       ...recurringEvents,
     ],
-    [events, recurringEvents, currentTime],
+    [bufferMinutes, events, recurringEvents, currentTime],
   );
   const reminders = useMemo(
     () =>
@@ -220,7 +232,12 @@ export function HomeScreen({
           ) : (
             <>
               {sortedEvents.length > 0 && (
-                <CountdownCard event={sortedEvents[0]} />
+                <CountdownCard
+                  key={sortedEvents[0].id}
+                  event={sortedEvents[0]}
+                  leftAt={getDeparture(departures, sortedEvents[0])?.leftAt}
+                  onDepartedChange={onDepartedChange}
+                />
               )}
               {reminders.length > 0 && (
                 <View className={cn(sortedEvents.length > 0 && 'mt-[18px]')}>

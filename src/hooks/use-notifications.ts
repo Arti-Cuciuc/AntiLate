@@ -7,6 +7,7 @@ import {
   openBackgroundActivitySettings,
   openExactAlarmSettings,
   openFullScreenAlarmSettings,
+  openOverAppsAlarmSettings,
   performAlarmAction,
   requestNotificationPermission,
   restoreActiveAlarmFromLaunch,
@@ -17,12 +18,17 @@ import {
 } from '../notifications/notification-service';
 import {
   loadNotificationState,
+  setStoredBuffer,
+  setStoredDeparture,
   subscribeToActiveAlarm,
+  subscribeToDepartures,
 } from '../storage/notifications-storage';
+import type { DisplayEvent } from '../types/display-event';
 import type { PlannedEvent } from '../types/event';
 import type {
   AlarmAction,
   AlarmPayload,
+  DepartureMarks,
   NotificationCapabilities,
 } from '../types/notification';
 import type { MeetingTemplate } from '../types/template';
@@ -32,6 +38,7 @@ const INITIAL_CAPABILITIES: NotificationCapabilities = {
   notificationsEnabled: false,
   exactAlarmsEnabled: false,
   fullScreenEnabled: false,
+  overAppsEnabled: false,
   batteryOptimizationEnabled: true,
   channelEnabled: false,
   hasVibrator: false,
@@ -49,6 +56,8 @@ export function useNotifications({
   isHydrated,
 }: UseNotificationsOptions) {
   const [activeAlarm, setActiveAlarm] = useState<AlarmPayload | null>(null);
+  const [bufferMinutes, setBufferMinutes] = useState(0);
+  const [departures, setDepartures] = useState<DepartureMarks>({});
   const [capabilities, setCapabilities] =
     useState<NotificationCapabilities>(INITIAL_CAPABILITIES);
   const [isRefreshing, setIsRefreshing] = useState(true);
@@ -96,12 +105,15 @@ export function useNotifications({
       }
 
       setActiveAlarm(launchedAlarm);
+      setDepartures(storedState.departures);
+      setBufferMinutes(storedState.bufferMinutes);
       setSoundEnabled(storedState.soundEnabled);
       setCapabilities(nextCapabilities);
       setIsRefreshing(false);
     }).catch(reportError);
 
     const unsubscribeAlarm = subscribeToActiveAlarm(setActiveAlarm);
+    const unsubscribeDepartures = subscribeToDepartures(setDepartures);
     const unsubscribeNotifee = subscribeToForegroundNotificationEvents(reportError);
     const appStateSubscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
@@ -118,6 +130,7 @@ export function useNotifications({
     return () => {
       isMounted = false;
       unsubscribeAlarm();
+      unsubscribeDepartures();
       unsubscribeNotifee();
       appStateSubscription.remove();
     };
@@ -145,6 +158,8 @@ export function useNotifications({
     capabilities.channelEnabled,
     capabilities.exactAlarmsEnabled,
     capabilities.notificationsEnabled,
+    departures,
+    bufferMinutes,
     resumeCount,
     events,
     isHydrated,
@@ -186,7 +201,26 @@ export function useNotifications({
     [],
   );
 
+  const setDeparted = useCallback(
+    (event: DisplayEvent, left: boolean) => {
+      void setStoredDeparture(event, left ? Date.now() : null).catch(() => {
+        Alert.alert('Не удалось сохранить отметку', 'Попробуйте ещё раз.');
+      });
+    },
+    [],
+  );
+
+  const updateBuffer = useCallback((minutes: number) => {
+    void setStoredBuffer(minutes)
+      .then(() => setBufferMinutes(minutes))
+      .catch(() => Alert.alert('Не удалось сохранить запас', 'Попробуйте ещё раз.'));
+  }, []);
+
   return {
+    bufferMinutes,
+    updateBuffer,
+    departures,
+    setDeparted,
     activeAlarm,
     capabilities,
     isRefreshing,
@@ -196,6 +230,7 @@ export function useNotifications({
     openBackgroundActivitySettings,
     openExactAlarmSettings,
     openFullScreenAlarmSettings,
+    openOverAppsAlarmSettings,
     refresh,
     requestPermission,
     runTest,

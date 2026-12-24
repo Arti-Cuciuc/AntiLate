@@ -1,4 +1,6 @@
 import type { NotificationStorageState, ScheduledNotificationPlan } from '../types/notification';
+import { normalizeBuffer } from './buffer';
+import { normalizeDepartures } from './departures';
 import { parseAlarmPayload } from './notification-plan';
 
 export function normalizeNotificationState(value: unknown): NotificationStorageState {
@@ -20,9 +22,11 @@ export function normalizeNotificationState(value: unknown): NotificationStorageS
     plans[id] = plan;
   }
   return {
+    departures: normalizeDepartures(state.departures),
     plans,
     activeAlarm: state.activeAlarm && typeof state.activeAlarm === 'object'
       ? parseAlarmPayload({ ...state.activeAlarm, antilateAlarm: 'true' }) : null,
     soundEnabled: state.soundEnabled === true,
+    bufferMinutes: normalizeBuffer(state.bufferMinutes),
   };
 }

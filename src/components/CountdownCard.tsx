@@ -2,33 +2,45 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { APP_TEXT } from '../constants/typography';
-import type { PlannedEvent } from '../types/event';
+import type { DisplayEvent } from '../types/display-event';
 import { cn } from '../utils/cn';
 import { formatEventDateLabel, toLocalDateId } from '../utils/date';
 import { routeStatus } from '../utils/route';
+import { MotionPressable } from './motion/motion-pressable';
+
+// Early enough to leave ahead of time, late enough not to clutter distant plans.
+const LEAVE_BUTTON_LEAD = 60 * 60_000;
 
 function clock(time: number) {
   return new Date(time).toTimeString().slice(0, 5);
 }
 
-export function CountdownCard({ event }: { event: PlannedEvent }) {
+type CountdownCardProps = {
+  event: DisplayEvent;
+  leftAt?: number;
+  onDepartedChange: (event: DisplayEvent, left: boolean) => void;
+};
+
+export function CountdownCard({ event, leftAt, onDepartedChange }: CountdownCardProps) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
   }, []);
-  const { stage, prep, exit, arrival, label, color } = routeStatus(event, now);
+  const { stage, prep, exit, arrival, label, color } = routeStatus(event, now, leftAt);
+  const departed = leftAt !== undefined;
   const date = formatEventDateLabel(event.eventDate, new Date(now));
   const steps = [clock(prep), clock(exit), clock(arrival)];
   const names = ['Сборы', 'Выход', 'На месте'];
   const midnight = toLocalDateId(new Date(prep)) !== event.eventDate;
 
   return (
+    <View className="mt-[26px] min-h-[160px] justify-between rounded-[23px] bg-feature p-[18px]">
     <View
       accessible
       accessibilityRole="text"
       accessibilityLabel={`${event.place}, ${date}. ${label}. ${names.map((name, i) => name + ' в ' + steps[i]).join('. ')}`}
-      className="mt-[26px] min-h-[160px] justify-between rounded-[23px] bg-feature p-[18px]"
+      className="grow justify-between"
     >
       <View className="flex-row items-center gap-2">
         <Text className={cn(APP_TEXT.large, 'flex-1 text-on-feature')} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
@@ -58,6 +70,21 @@ export function CountdownCard({ event }: { event: PlannedEvent }) {
           </View>
         ))}
       </View>
+    </View>
+      {(departed || now >= prep - LEAVE_BUTTON_LEAD) && (
+        <MotionPressable
+          // Both states set every colour: the animated style keeps a removed one.
+          accessibilityRole="button"
+          accessibilityLabel={departed ? 'Отменить отметку о выходе' : 'Я вышел'}
+          className={cn('mt-4 h-11 items-center justify-center rounded-[16px]',
+            departed ? 'border border-feature-divider bg-feature' : 'border border-on-feature bg-on-feature')}
+          onPress={() => onDepartedChange(event, !departed)}
+        >
+          <Text className={cn(APP_TEXT.mediumStrong, departed ? 'text-on-feature' : 'text-feature')}>
+            {departed ? 'Ещё не вышел' : 'Я вышел'}
+          </Text>
+        </MotionPressable>
+      )}
     </View>
   );
 }

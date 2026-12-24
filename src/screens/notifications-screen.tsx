@@ -16,6 +16,7 @@ type NotificationsScreenProps = {
   onOpenChannelSettings: () => Promise<void>;
   onOpenExactAlarmSettings: () => Promise<void>;
   onOpenFullScreenSettings: () => Promise<void>;
+  onOpenOverAppsSettings: () => Promise<void>;
   onRefresh: () => Promise<NotificationCapabilities>;
   onRequestPermission: () => Promise<void>;
   onSoundEnabledChange: (enabled: boolean) => Promise<void>;
@@ -69,6 +70,7 @@ export function NotificationsScreen({
   onOpenChannelSettings,
   onOpenExactAlarmSettings,
   onOpenFullScreenSettings,
+  onOpenOverAppsSettings,
   onRefresh,
   onRequestPermission,
   onSoundEnabledChange,
@@ -82,6 +84,7 @@ export function NotificationsScreen({
     capabilities.notificationsEnabled &&
     capabilities.exactAlarmsEnabled &&
     capabilities.fullScreenEnabled &&
+    capabilities.overAppsEnabled &&
     capabilities.channelEnabled;
 
   useEffect(() => {
@@ -165,6 +168,13 @@ export function NotificationsScreen({
                   enabled={capabilities.fullScreenEnabled}
                   onPress={onOpenFullScreenSettings}
                   title="Полный экран"
+                />
+                <View className="h-px bg-divider" />
+                <PermissionRow
+                  description="Открывает сигнал на весь экран, когда вы пользуетесь телефоном"
+                  enabled={capabilities.overAppsEnabled}
+                  onPress={onOpenOverAppsSettings}
+                  title="Поверх других приложений"
                 />
                 <View className="h-px bg-divider" />
                 <PermissionRow

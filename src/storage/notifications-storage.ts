@@ -1,17 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normalizeNotificationState } from '../utils/notification-state';
 
+import { withDeparture } from '../utils/departures';
 import type {
   AlarmPayload,
+  DepartureMarks,
   NotificationStorageState,
 } from '../types/notification';
 
 const NOTIFICATIONS_STORAGE_KEY = '@antilate/notifications/v1';
 
 const EMPTY_STATE: NotificationStorageState = {
+  departures: {},
   plans: {},
   activeAlarm: null,
   soundEnabled: false,
+  bufferMinutes: 0,
 };
 
 let writeQueue: Promise<unknown> = Promise.resolve();
@@ -63,8 +67,32 @@ export async function setStoredActiveAlarm(alarm: AlarmPayload | null) {
   activeAlarmListeners.forEach((listener) => listener(alarm));
 }
 
+const departureListeners = new Set<(marks: DepartureMarks) => void>();
+
+export async function setStoredDeparture(
+  event: Parameters<typeof withDeparture>[1],
+  leftAt: number | null,
+) {
+  const { departures } = await updateNotificationState((state) => ({
+    ...state,
+    departures: withDeparture(state.departures, event, leftAt),
+  }));
+  departureListeners.forEach((listener) => listener(departures));
+}
+
+export function subscribeToDepartures(listener: (marks: DepartureMarks) => void) {
+  departureListeners.add(listener);
+  return () => {
+    departureListeners.delete(listener);
+  };
+}
+
 export async function setNotificationSoundEnabled(soundEnabled: boolean) {
   await updateNotificationState((state) => ({ ...state, soundEnabled }));
+}
+
+export async function setStoredBuffer(bufferMinutes: number) {
+  await updateNotificationState((state) => ({ ...state, bufferMinutes }));
 }
 
 export function subscribeToActiveAlarm(

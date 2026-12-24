@@ -115,7 +115,14 @@ export function isFutureEvent(event: PlannedEvent, now = new Date()) {
   return arrivalMinutes !== null && arrivalMinutes > currentMinutes;
 }
 
-export function getEventDepartureTimestamp(event: PlannedEvent) {
+type TimedEvent = PlannedEvent & { bufferMinutes?: number };
+
+export function getEventArrivalTimestamp(event: TimedEvent) {
+  return getEventDepartureTimestamp(event) +
+    (event.travelMinutes + (event.bufferMinutes ?? 0)) * 60_000;
+}
+
+export function getEventDepartureTimestamp(event: TimedEvent) {
   if (!isValidLocalDateId(event.eventDate) || !Number.isFinite(event.travelMinutes) || event.travelMinutes < 0) {
     return Number.POSITIVE_INFINITY;
   }
@@ -140,10 +147,11 @@ export function getEventDepartureTimestamp(event: PlannedEvent) {
     arrivalMinutes % 60,
   );
 
-  return arrivalDate.getTime() - event.travelMinutes * 60_000;
+  return arrivalDate.getTime() -
+    (event.travelMinutes + (event.bufferMinutes ?? 0)) * 60_000;
 }
 
-export function getEventPreparationTimestamp(event: PlannedEvent) {
+export function getEventPreparationTimestamp(event: TimedEvent) {
   return (
     getEventDepartureTimestamp(event) - event.preparationMinutes * 60_000
   );

@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useLayoutEffect,
   useRef,
   useState,
@@ -24,6 +25,7 @@ import {
   GUTTER,
   type CalendarScroll,
   layoutDay,
+  leadBefore,
   pixels,
   slotAt,
 } from '../utils/calendar-grid';
@@ -41,6 +43,7 @@ type Props = {
   >;
   days: ReturnType<typeof calendarDays>;
   groups: Group[];
+  bufferMinutes: number;
   now: Date;
   scrollState: RefObject<CalendarScroll>;
   onSlot: (slot: CalendarSlot) => void;
@@ -55,6 +58,7 @@ export function CalendarGrid({
   selectionStyle,
   days,
   groups,
+  bufferMinutes,
   now,
   scrollState,
   onSlot,
@@ -178,9 +182,27 @@ export function CalendarGrid({
                       ? colors.wine
                       : (groups.find((g) => g.id === item.groupId)?.color ??
                         colors.ink);
+                const lead = past ? null : leadBefore(item, block.start, bufferMinutes);
                 return (
+                  <Fragment key={item.id}>
+                  {lead && preview?.item.id !== item.id && (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        left: `${(100 * block.lane) / block.lanes}%`,
+                        marginLeft: 4,
+                        width: 3,
+                        top: pixels(lead.from, hourHeight),
+                        height: pixels(block.start - lead.from, hourHeight),
+                      }}
+                    >
+                      {/* Faint: preparation. Stronger: on the way. */}
+                      <View style={{ height: pixels(lead.exit - lead.from, hourHeight), backgroundColor: accent, opacity: 0.3 }} />
+                      <View style={{ flex: 1, backgroundColor: accent, opacity: 0.7 }} />
+                    </View>
+                  )}
                   <TimeBlock
-                    key={item.id}
                     block={block}
                     past={past}
                     hourHeight={hourHeight}
@@ -192,6 +214,7 @@ export function CalendarGrid({
                     onResize={onResize}
                     setDragging={setDragging}
                   />
+                  </Fragment>
                 );
               })}
               {day.id === today && (

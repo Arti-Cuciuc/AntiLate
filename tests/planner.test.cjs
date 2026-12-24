@@ -45,7 +45,7 @@ test('test alarm fires after three seconds', () => {
 });
 test('corrupt plans and prototype keys are discarded', () => {
   const value = JSON.parse('{"plans":{"x":null,"__proto__":{"eventId":"__proto__"}},"activeAlarm":{"stage":"test"},"soundEnabled":"true"}');
-  assert.deepEqual(normalizeNotificationState(value), {plans:{},activeAlarm:null,soundEnabled:false});
+  assert.deepEqual(normalizeNotificationState(value), {departures:{},plans:{},activeAlarm:null,soundEnabled:false,bufferMinutes:0});
 });
 test('weekday recurrence skips weekend and disabled templates', () => {
   const template={...event,name:'Универ',createdAt:0,recurrence:{isEnabled:true,weekdays:[1,2,3,4,5]}};
@@ -59,4 +59,13 @@ test('time constraints and ordering do not mutate input', () => {
   const input=[later,event];
   assert.deepEqual(events.sortEventsByDeparture(input).map(x=>x.id),['one','later']);
   assert.equal(input[0],later);
+});
+test('damaged departure marks are discarded and valid ones survive', () => {
+  const good={slot:'2026-09-15T13:15',leftAt:5};
+  const state=normalizeNotificationState({departures:{one:good,two:null,three:{slot:'x',leftAt:1},four:{slot:good.slot}}});
+  assert.deepEqual(state.departures,{one:good});
+  const { getDeparture } = load('src/utils/departures.ts');
+  assert.deepEqual(getDeparture(state.departures,event),good);
+  assert.equal(getDeparture(state.departures,{...event,arrivalTime:'14:00'}),undefined);
+  assert.equal(getDeparture(state.departures,{...event,id:'constructor'}),undefined);
 });

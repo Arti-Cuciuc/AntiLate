@@ -1,7 +1,7 @@
 import { Wordmark } from '../components/wordmark';
 import { useTheme } from '../components/theme-provider';
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MotionPressable as Pressable } from '../components/motion/motion-pressable';
@@ -122,7 +122,14 @@ export function AlarmScreen({ alarm, onAction }: AlarmScreenProps) {
     }
 
     setIsSubmitting(true);
-    await onAction(alarm, action);
+    try {
+      await onAction(alarm, action);
+    } catch {
+      Alert.alert('Не удалось выполнить действие', 'Нажмите кнопку ещё раз.');
+    } finally {
+      // Never leave the alarm with dead buttons after a failed action.
+      setIsSubmitting(false);
+    }
   };
 
   return (

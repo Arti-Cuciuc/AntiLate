@@ -1,5 +1,5 @@
 import { useTheme } from '../components/theme-provider';
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Keyboard,
@@ -18,6 +18,7 @@ import { DateSelector } from '../components/DateSelector';
 import { DeleteConfirmationModal } from '../components/delete-confirmation-modal';
 import { EntryKindSwitch } from '../components/entry-kind-switch';
 import { GroupPicker } from '../components/group-picker';
+import { PlaceSuggestions } from '../components/place-suggestions';
 import { TemplatePickerModal } from '../components/template-picker-modal';
 import { APP_TEXT, FORM_LABEL_TEXT } from '../constants/typography';
 import { localDay, type CalendarSlot } from '../utils/calendar';
@@ -25,6 +26,12 @@ import type { DateChoice, PlannedEvent } from '../types/event';
 import type { Group } from '../types/group';
 import type { MeetingTemplate } from '../types/template';
 import { cn } from '../utils/cn';
+import {
+  collectPlaces,
+  matchPlaces,
+  placeKey,
+  type PlaceSuggestion,
+} from '../utils/place-suggestions';
 import {
   addDays,
   formatEventDateLabel,
@@ -42,6 +49,7 @@ import {
 type EventFormScreenProps = {
   groups: Group[];
   event?: PlannedEvent;
+  events: PlannedEvent[];
   slot?: CalendarSlot;
   initialKind?: 'meeting' | 'reminder';
   templates?: MeetingTemplate[];
@@ -57,6 +65,7 @@ const labelClassName = cn(FORM_LABEL_TEXT, 'text-ink');
 export function EventFormScreen({
   groups,
   event,
+  events,
   slot,
   initialKind = 'meeting',
   templates = [],
@@ -69,6 +78,7 @@ export function EventFormScreen({
   const { height } = useWindowDimensions();
   const isShortFormScreen = height < 780;
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const timeInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const dayInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const initialDate = event?.eventDate ?? slot?.eventDate;
   const [fixedDate, setFixedDate] = useState(initialDate);
@@ -123,6 +133,38 @@ export function EventFormScreen({
     ? formatResolvedDate(resolvedCustomDate).replace(/^\d+\s/, '') +
       (resolvedCustomDate.getFullYear() === new Date().getFullYear() ? '' : ' ' + resolvedCustomDate.getFullYear())
     : null;
+
+  const places = useMemo(() => collectPlaces(events, templates), [events, templates]);
+  const currentPlace = placeKey(place);
+  // Once a place is chosen, editing its durations must not bring the row back
+  // and shift the fields under the user's finger.
+  const suggestions = isReminder || (event && place === event.place)
+    ? []
+    : matchPlaces(places, place).filter(
+        (item) => item.key !== currentPlace || (!travelTime && !preparationTime),
+      );
+
+  const applyDurations = (item: PlaceSuggestion) => {
+    setTravelTime(String(item.travelMinutes));
+    setPreparationTime(String(item.preparationMinutes));
+    if (groups.some((group) => group.id === item.groupId)) setGroupId(item.groupId);
+    setError('');
+  };
+
+  const selectPlace = (item: PlaceSuggestion) => {
+    setPlace(item.place);
+    applyDurations(item);
+    // Do not carry over the group of a previously chosen place.
+    setGroupId(groups.some((group) => group.id === item.groupId) ? item.groupId : null);
+    if (arrivalTime) Keyboard.dismiss();
+    else timeInputRef.current?.focus();
+  };
+
+  // Typing a known name in full works like choosing it, but never replaces input.
+  const completeTypedPlace = () => {
+    const known = places.find((item) => item.key === currentPlace);
+    if (known && !isReminder && !travelTime && !preparationTime) applyDurations(known);
+  };
 
   const revealDateField = () => {
     setTimeout(() => {
@@ -357,10 +399,12 @@ export function EventFormScreen({
                       : 'Например, Gym One'
                   }
                   placeholderTextColor={colors.placeholder}
+                  onBlur={completeTypedPlace}
                   returnKeyType="next"
                   selectionColor={colors.wine}
                   value={place}
                 />
+                <PlaceSuggestions places={suggestions} onSelect={selectPlace} />
               </View>
 
               <View className="gap-[7px]">
@@ -394,6 +438,7 @@ export function EventFormScreen({
                     {isReminder ? 'НАПОМНИТЬ В' : 'БЫТЬ К'}
                   </Text>
                   <TextInput
+                    ref={timeInputRef}
                     accessibilityLabel={
                       isReminder ? 'Время напоминания' : 'Время встречи'
                     }

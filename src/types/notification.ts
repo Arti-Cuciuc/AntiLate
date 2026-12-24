@@ -33,16 +33,24 @@ export type ScheduledNotificationPlan = {
   recurringTemplateId?: string;
   templateFingerprint?: string;
   departureTimestamp: number;
+  // The user has already left; signals are cancelled but the departure can be undone.
+  departed?: boolean;
   preparationNotificationId?: string;
   midpointNotificationId?: string;
   departureNotificationId?: string;
   reminderNotificationId?: string;
 };
 
+/** Bound to the planned slot, so moving the meeting clears the mark. */
+export type DepartureMark = { slot: string; leftAt: number };
+export type DepartureMarks = Record<string, DepartureMark>;
+
 export type NotificationStorageState = {
+  departures: DepartureMarks;
   plans: Record<string, ScheduledNotificationPlan>;
   activeAlarm: AlarmPayload | null;
   soundEnabled: boolean;
+  bufferMinutes: number;
 };
 
 export type NotificationCapabilities = {
@@ -50,6 +58,7 @@ export type NotificationCapabilities = {
   notificationsEnabled: boolean;
   exactAlarmsEnabled: boolean;
   fullScreenEnabled: boolean;
+  overAppsEnabled: boolean;
   batteryOptimizationEnabled: boolean;
   channelEnabled: boolean;
   hasVibrator: boolean;

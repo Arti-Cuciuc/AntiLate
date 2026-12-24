@@ -63,6 +63,18 @@ export function resizeDuration(
   return Math.min(1440 - start, Math.max(30, initial + steps * STEP));
 }
 
+/** Travel and preparation before a meeting, clipped at midnight. */
+export function leadBefore(
+  item: CalendarItem,
+  start: number,
+  bufferMinutes: number,
+) {
+  if (item.kind === 'note' || item.kind === 'reminder') return null;
+  const exit = start - item.travelMinutes - bufferMinutes;
+  const from = Math.max(0, exit - item.preparationMinutes);
+  return { from, exit: Math.max(0, exit) };
+}
+
 export type CalendarBlock = {
   item: CalendarItem;
   start: number;

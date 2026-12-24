@@ -13,6 +13,8 @@ import {
   type CreateFromCalendar,
 } from '../components/calendar-composer';
 import { MotionPressable as Button } from '../components/motion/motion-pressable';
+import { ScheduleDatePicker } from '../components/schedule-date-picker';
+import { MotionModal } from '../components/motion/motion-modal';
 import { CalendarGrid } from '../components/calendar-grid';
 import { GUTTER, type CalendarScroll } from '../utils/calendar-grid';
 import { useTheme } from '../components/theme-provider';
@@ -24,6 +26,7 @@ import type { Group } from '../types/group';
 import type { MeetingTemplate } from '../types/template';
 import {
   calendarDays,
+  localDay,
   type CalendarSpan,
   type CalendarItem,
   type CalendarNote,
@@ -53,6 +56,7 @@ function CalendarArrow({ direction }: { direction: 'back' | 'left' | 'right' }) 
 type Props = {
   selected: Date;
   span: CalendarSpan;
+  bufferMinutes: number;
   onSpan: (span: CalendarSpan) => void;
   onMove: (item: CalendarItem, slot: CalendarSlot) => void;
   onResize: (item: CalendarItem, duration: number) => void;
@@ -72,6 +76,7 @@ type Props = {
 export function CalendarScreen({
   selected,
   span,
+  bufferMinutes,
   onSpan,
   scrollState,
   onMove,
@@ -87,6 +92,7 @@ export function CalendarScreen({
   onSaveNote,
   onDeleteNote,
 }: Props) {
+  const [picking, setPicking] = useState(false);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const now = useCurrentTime();
@@ -154,6 +160,10 @@ export function CalendarScreen({
       </Text>
     );
   }
+  function jumpTo(date: Date) {
+    setFocus(toLocalDateId(date));
+    onSelect(date);
+  }
   function navigate(step: number) {
     const next = addDays(first, step);
     setFocus(toLocalDateId(addDays(next, Math.max(0, index))));
@@ -193,6 +203,16 @@ export function CalendarScreen({
         >
           Календарь
         </Text>
+        {!days.some((day) => day.id === today) && (
+          <Button
+            accessibilityRole="button"
+            accessibilityLabel="Вернуться к сегодня"
+            className="h-[45px] items-center justify-center rounded-full bg-action px-4"
+            onPress={() => jumpTo(now)}
+          >
+            <Text className={APP_TEXT.mediumStrong + ' text-on-action'}>Сегодня</Text>
+          </Button>
+        )}
         <Button
           accessibilityLabel="Назад"
           accessibilityRole="button"
@@ -212,13 +232,15 @@ export function CalendarScreen({
           <CalendarArrow direction="left" />
         </Button>
         <Text
-          className={APP_TEXT.mediumStrong + ' flex-1 text-center text-ink'}
+          className={APP_TEXT.mediumStrong + ' flex-1 py-3 text-center text-ink'}
+          onPress={() => setPicking(true)}
           accessibilityRole="adjustable"
           accessibilityLabel={range}
-          accessibilityHint="Сведите или разведите два пальца на сетке, чтобы изменить число дней"
+          accessibilityHint="Нажмите, чтобы выбрать дату. Сведите или разведите два пальца на сетке, чтобы изменить число дней"
           accessibilityValue={{ min: 1, max: 7, now: span }}
-          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          accessibilityActions={[{ name: 'activate' }, { name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={({ nativeEvent }) => {
+            if (nativeEvent.actionName === 'activate') return setPicking(true);
             const step = nativeEvent.actionName === 'increment' ? 1 : -1;
             zoom(first, Math.min(7, Math.max(1, span + step)) as CalendarSpan);
           }}
@@ -229,6 +251,7 @@ export function CalendarScreen({
           {last.getFullYear() !== now.getFullYear()
             ? ' · ' + last.getFullYear()
             : ''}
+          {' ▾'}
         </Text>
         <Button
           className="h-11 w-[45px] items-center justify-center"
@@ -304,6 +327,7 @@ export function CalendarScreen({
         selectionStyle={slide}
         days={days}
         groups={groups}
+        bufferMinutes={bufferMinutes}
         now={now}
         scrollState={scrollState}
         onSlot={(slot) => {
@@ -319,6 +343,26 @@ export function CalendarScreen({
         }}
         onResize={onResize}
       />
+      <MotionModal
+        transparent
+        statusBarTranslucent
+        visible={picking}
+        onRequestClose={() => setPicking(false)}
+      >
+        <ScheduleDatePicker
+          mode="jump"
+          value={toLocalDateId(selected)}
+          minimum={toLocalDateId(addDays(now, -366))}
+          maximum={toLocalDateId(addDays(now, 366))}
+          slots={[]}
+          original=""
+          onCancel={() => setPicking(false)}
+          onSelect={(id) => {
+            setPicking(false);
+            jumpTo(localDay(id));
+          }}
+        />
+      </MotionModal>
       {composer && (
         <CalendarComposer
           {...composer}

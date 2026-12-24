@@ -11,13 +11,14 @@
     },
     "android": {
       "package": "com.antilate.app",
-      "versionCode": 7,
+      "versionCode": 9,
       "permissions": [
         "POST_NOTIFICATIONS",
         "SCHEDULE_EXACT_ALARM",
         "USE_FULL_SCREEN_INTENT",
         "VIBRATE",
         "WAKE_LOCK",
+        "SYSTEM_ALERT_WINDOW",
         "RECEIVE_BOOT_COMPLETED",
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_SPECIAL_USE"

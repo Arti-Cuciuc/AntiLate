@@ -10,7 +10,7 @@ import { MotionPressable as Button } from './motion/motion-pressable';
 import { useTheme } from './theme-provider';
 
 type Props = {
-  mode: 'start' | 'end';
+  mode: 'start' | 'end' | 'jump';
   value: string;
   minimum: string;
   maximum: string;
@@ -91,7 +91,7 @@ export function ScheduleDatePicker({
           showsVerticalScrollIndicator={false}
         >
           <Text className={T.mediumStrong + ' mb-3 text-center text-muted'}>
-            {start ? 'С какой встречи' : 'До какой даты включительно'}
+            {start ? 'С какой встречи' : mode === 'jump' ? 'Перейти к дате' : 'До какой даты включительно'}
           </Text>
           <View className="flex-row items-center justify-between">
             {arrow(-1)}
@@ -173,7 +173,7 @@ export function ScheduleDatePicker({
               })}
             </View>
           ))}
-          {!start && (
+          {mode === 'end' && (
             <Text className={T.medium + ' mt-1 text-center text-muted'}>
               Точки отмечают встречи шаблона
             </Text>
@@ -218,7 +218,7 @@ export function ScheduleDatePicker({
               }
             >
               <Text className={T.mediumStrong + ' text-on-action'}>
-                {start ? 'Выбрать' : 'По'}{' '}
+                {start ? 'Выбрать' : mode === 'jump' ? 'Показать' : 'По'}{' '}
                 {formatResolvedDate(localDay(selected))}
               </Text>
             </Button>

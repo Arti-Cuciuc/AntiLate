@@ -6,6 +6,10 @@ type AntiLateAlarmNativeModule = {
   hasVibrator(): boolean;
   canUseFullScreenIntent(): boolean;
   openFullScreenIntentSettings(): Promise<void>;
+  canOpenOverApps?(): boolean;
+  openOverAppsSettings?(): Promise<void>;
+  openAlarmScreen?(): boolean;
+  leaveAlarmScreen?(interrupted: boolean): boolean;
   startAlarmVibration(): boolean;
   stopAlarmVibration(): void;
 };
@@ -37,6 +41,24 @@ export function canUseFullScreenIntent() {
 
 export async function openFullScreenIntentSettings() {
   await nativeModule?.openFullScreenIntentSettings();
+}
+
+export function canOpenOverApps() {
+  return nativeModule?.canOpenOverApps?.() ?? false;
+}
+
+export async function openOverAppsSettings() {
+  await nativeModule?.openOverAppsSettings?.();
+}
+
+/** Returns true only when the alarm interrupted another app or the home screen. */
+export function openAlarmScreen() {
+  return nativeModule?.openAlarmScreen?.() ?? false;
+}
+
+/** Steps back to the interrupted app, or to the lock screen when locked. */
+export function leaveAlarmScreen(interrupted: boolean) {
+  nativeModule?.leaveAlarmScreen?.(interrupted);
 }
 
 export function startAlarmVibration() {

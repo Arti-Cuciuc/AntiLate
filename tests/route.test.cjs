@@ -32,3 +32,12 @@ test('widget omits private comments, past events, history and reminders; preserv
   assert.deepEqual(data.templates[0].calendarMoves, series.calendarMoves);
   assert.deepEqual(data.templates[0].skippedDates, series.skippedDates);
 });
+
+test('after leaving the route shows real departure, new arrival and spare time', () => {
+  const early = routeStatus(event, at(8,20), at(8,20));
+  assert.equal(early.label, 'В пути · запас 10 мин');
+  assert.equal(early.exit, at(8,20));
+  assert.equal(early.arrival, at(8,50));
+  assert.equal(routeStatus(event, at(8,31), at(8,30) + 40000).label, 'В пути · вовремя');
+  assert.equal(routeStatus(event, at(8,40), at(8,35)).label, 'В пути · опоздание 5 мин');
+});

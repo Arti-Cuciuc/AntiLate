@@ -1,5 +1,6 @@
 package expo.modules.antilatealarm
 
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.pm.PackageManager
@@ -74,6 +75,42 @@ class AntiLateAlarmModule : Module() {
       }
 
       null
+    }
+
+    Function("canOpenOverApps") {
+      context?.let { Settings.canDrawOverlays(it) } == true
+    }
+
+    AsyncFunction("openOverAppsSettings") {
+      context?.startActivity(
+        Intent(
+          Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+          Uri.parse("package:${context?.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      )
+      Unit
+    }
+
+    // Android turns a full-screen intent into a heads-up while the phone is in use.
+    // "Display over other apps" lets us open the alarm ourselves in that case.
+    Function("openAlarmScreen") {
+      val currentContext = context ?: return@Function false
+      if (appContext.currentActivity?.hasWindowFocus() == true) return@Function false
+      if (!Settings.canDrawOverlays(currentContext)) return@Function false
+      val intent = Intent()
+        .setClassName(currentContext.packageName, "${currentContext.packageName}.MainActivity")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      runCatching { currentContext.startActivity(intent) }.isSuccess
+    }
+
+    // showWhenLocked keeps the whole app above the lock screen, so an answered alarm
+    // must also step back there: only the alarm itself may be visible without unlocking.
+    Function("leaveAlarmScreen") { interrupted: Boolean ->
+      val activity = appContext.currentActivity ?: return@Function false
+      val locked = activity.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+      if (!interrupted && !locked) return@Function false
+      activity.runOnUiThread { activity.moveTaskToBack(true) }
+      true
     }
 
     Function("startAlarmVibration") {

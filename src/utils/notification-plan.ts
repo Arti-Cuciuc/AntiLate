@@ -6,17 +6,12 @@ import type {
 } from '../types/notification';
 import type { MeetingTemplate } from '../types/template';
 import {
+  getEventArrivalTimestamp,
   getEventDepartureTimestamp,
   getEventPreparationTimestamp,
 } from './events';
 import { parseTime } from './time';
 import { isValidLocalDateId } from './date';
-
-export function getEventArrivalTimestamp(event: DisplayEvent) {
-  const departureTimestamp = getEventDepartureTimestamp(event);
-
-  return departureTimestamp + event.travelMinutes * 60_000;
-}
 
 export function getEventMidpointTimestamp(event: DisplayEvent) {
   const preparationTimestamp = getEventPreparationTimestamp(event);

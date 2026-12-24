@@ -85,7 +85,9 @@ export function ScheduleChangesScreen({
   onBack,
   onEdit,
   onSave,
+  bufferMinutes,
 }: {
+  bufferMinutes: number;
   template: MeetingTemplate;
   original?: string;
   onBack: () => void;
@@ -125,6 +127,7 @@ export function ScheduleChangesScreen({
           <ScheduleChangesForm
             template={template}
             original={original}
+            bufferMinutes={bufferMinutes}
             onSave={onSave}
             onChoose={() => scroll.current?.scrollTo({ y: 0 })}
           />
@@ -140,7 +143,9 @@ export function ScheduleChangesForm({
   onSave,
   onChoose,
   editor,
+  bufferMinutes,
 }: {
+  bufferMinutes: number;
   template: MeetingTemplate;
   original?: string;
   onSave?: (next: MeetingTemplate) => void;
@@ -373,10 +378,10 @@ export function ScheduleChangesForm({
                 {timingValid && minutes !== null
                   ? 'Сборы ' +
                     formatMinutes(
-                      minutes - travelMinutes - preparationMinutes,
+                      minutes - travelMinutes - preparationMinutes - bufferMinutes,
                     ) +
                     ' · Выход ' +
-                    formatMinutes(minutes - travelMinutes)
+                    formatMinutes(minutes - travelMinutes - bufferMinutes)
                   : 'Введите время ЧЧ:ММ и от 1 до 720 минут в каждом поле.'}
               </Text>
             )}

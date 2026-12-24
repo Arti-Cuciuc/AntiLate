@@ -2,8 +2,12 @@ import { Platform } from 'react-native';
 import type { Event as NotifeeEvent, Notification } from '@notifee/react-native';
 
 import {
+  canOpenOverApps,
   canUseFullScreenIntent,
   hasVibrator,
+  leaveAlarmScreen,
+  openAlarmScreen,
+  openOverAppsSettings,
   openFullScreenIntentSettings,
   startAlarmVibration,
   stopAlarmVibration,
@@ -14,6 +18,7 @@ import {
   loadNotificationState,
   setNotificationSoundEnabled,
   setStoredActiveAlarm,
+  setStoredDeparture,
   updateNotificationState,
 } from '../storage/notifications-storage';
 import type { DisplayEvent } from '../types/display-event';
@@ -36,9 +41,9 @@ import {
   parseAlarmPayload,
   serializeAlarmPayload,
 } from '../utils/notification-plan';
-import {
-  getNextRecurringEvent,
-} from '../utils/templates';
+import { withBuffer } from '../utils/buffer';
+import { getDeparture } from '../utils/departures';
+import { getUpcomingDepartures } from '../utils/templates';
 import { getNotifeePackage, hasNotificationRuntime } from './notifee-runtime';
 
 export const SILENT_ALARM_CHANNEL_ID = 'antilate_alarms_silent_v2';
@@ -230,6 +235,7 @@ export async function getNotificationCapabilities(
       notificationsEnabled: false,
       exactAlarmsEnabled: false,
       fullScreenEnabled: false,
+      overAppsEnabled: false,
       batteryOptimizationEnabled: true,
       channelEnabled: false,
       hasVibrator: false,
@@ -254,6 +260,7 @@ export async function getNotificationCapabilities(
       settings.android.alarm !==
       notifeePackage.AndroidNotificationSetting.DISABLED,
     fullScreenEnabled: canUseFullScreenIntent(),
+    overAppsEnabled: canOpenOverApps(),
     batteryOptimizationEnabled,
     channelEnabled:
       Boolean(channel) &&
@@ -281,6 +288,10 @@ export async function openExactAlarmSettings() {
 
 export async function openFullScreenAlarmSettings() {
   await openFullScreenIntentSettings();
+}
+
+export async function openOverAppsAlarmSettings() {
+  await openOverAppsSettings();
 }
 
 export async function openAlarmChannelSettings(soundEnabled = false) {
@@ -347,19 +358,20 @@ async function cancelNotificationIds(ids: Array<string | undefined>) {
   );
 }
 
-async function cancelPlan(plan: ScheduledNotificationPlan) {
+async function cancelPlan(plan: ScheduledNotificationPlan, keepId?: string) {
   await cancelNotificationIds([
     plan.preparationNotificationId,
     plan.midpointNotificationId,
     plan.departureNotificationId,
     plan.reminderNotificationId,
-  ]);
+  ].filter((id) => id !== keepId));
 }
 
 async function scheduleEventPlan(
   event: DisplayEvent,
   template?: MeetingTemplate,
   soundEnabled = false,
+  preparationWasDue = false,
 ) {
   const now = Date.now();
   if (event.kind === 'reminder') {
@@ -386,7 +398,9 @@ async function scheduleEventPlan(
       ? preparationPayload.preparationTimestamp
       : now + MINIMUM_TRIGGER_DELAY_MS;
   const preparationNotificationId =
-    departurePayload.departureTimestamp - now > 30_000
+    departurePayload.departureTimestamp - now > 30_000 &&
+    // A new buffer must not replay a preparation signal the user already had.
+    !(preparationWasDue && preparationPayload.preparationTimestamp <= now)
       ? await scheduleAlarmPayload(
           preparationPayload,
           preparationTime,
@@ -411,6 +425,32 @@ async function scheduleEventPlan(
     preparationNotificationId: preparationNotificationId ?? undefined,
     departureNotificationId: departureNotificationId ?? undefined,
   } satisfies ScheduledNotificationPlan;
+}
+
+// Notifee keeps its own trigger list even when a force stop clears Android's
+// alarms, so that list cannot prove a signal is armed. Force stop also ends the
+// process: arm future signals again on the first sync of each JS runtime.
+let needsRearm = true;
+
+async function rearmPlan(
+  event: DisplayEvent,
+  plan: ScheduledNotificationPlan,
+  soundEnabled: boolean,
+  now: number,
+) {
+  const signals = [
+    { stage: 'preparation', id: plan.preparationNotificationId },
+    { stage: 'midpoint', id: plan.midpointNotificationId },
+    { stage: 'departure', id: plan.departureNotificationId },
+    { stage: 'reminder', id: plan.reminderNotificationId },
+  ] as const;
+  for (const { stage, id } of signals) {
+    if (!id) continue;
+    const payload = createAlarmPayload(event, stage);
+    const timestamp = getAlarmTriggerTimestamp(payload);
+    // Never replay a signal that was already due. The same ID replaces a live trigger.
+    if (timestamp > now) await scheduleAlarmPayload(payload, timestamp, soundEnabled);
+  }
 }
 
 let syncQueue: Promise<unknown> = Promise.resolve();
@@ -442,6 +482,8 @@ async function synchronizeMeetingNotifications(
     !capabilities.exactAlarmsEnabled ||
     !capabilities.channelEnabled
   ) {
+    // Android may drop alarms while access is revoked.
+    needsRearm = true;
     return capabilities;
   }
 
@@ -461,13 +503,9 @@ async function synchronizeMeetingNotifications(
     for (const plan of Object.values(storedState.plans)) plan.channelId = channelId;
   }
 
-  // A moved occurrence can follow another one on the same day. The home
-  // screen waits for arrival, but the scheduler needs the next future departure.
-  const recurringEvents = templates.flatMap(template => {
-    const event = getNextRecurringEvent(template, now, true);
-    return event ? [event] : [];
-  });
-  const upcoming: DisplayEvent[] = [...events, ...recurringEvents];
+  const recurringEvents = templates.flatMap(template => getUpcomingDepartures(template, now, storedState.bufferMinutes));
+  const upcoming: DisplayEvent[] = [
+    ...events.map(event => withBuffer(event, storedState.bufferMinutes)), ...recurringEvents];
   const candidates: DisplayEvent[] = [];
   let remaining = TRIGGER_BUDGET;
   const eligible = upcoming.filter(event =>
@@ -476,17 +514,26 @@ async function synchronizeMeetingNotifications(
   );
   // Keep already-started preparation windows in the queue until departure.
   eligible.sort((a, b) => getEventPreparationTimestamp(a) - getEventPreparationTimestamp(b));
+  const nextPlans: Record<string, ScheduledNotificationPlan> = {};
   for (const event of eligible) {
+    if (getDeparture(storedState.departures, event)) {
+      const plan = storedState.plans[event.id];
+      // Keep the plan so undo restores only future signals, without replaying preparation.
+      if (plan) {
+        if (!plan.departed) await cancelPlan(plan);
+        nextPlans[event.id] = { ...plan, departed: true };
+      }
+      continue;
+    }
     const cost = event.kind === 'reminder' ? 1 : 2;
     if (cost > remaining) break;
     remaining -= cost;
     candidates.push(event);
   }
   const expectedIds = new Set(candidates.map(event => event.id));
-  const nextPlans: Record<string, ScheduledNotificationPlan> = {};
 
   for (const plan of Object.values(storedState.plans)) {
-    if (expectedIds.has(plan.eventId)) {
+    if (expectedIds.has(plan.eventId) || nextPlans[plan.eventId]) {
       continue;
     }
 
@@ -502,14 +549,28 @@ async function synchronizeMeetingNotifications(
 
     if (
       storedPlan?.fingerprint === fingerprint &&
-      storedPlan.channelId === channelId
+      storedPlan.channelId === channelId &&
+      // Local times stay equal after a time zone change, the real moment does not.
+      storedPlan.departureTimestamp === getEventDepartureTimestamp(event)
     ) {
-      nextPlans[event.id] = storedPlan;
+      if (needsRearm || storedPlan.departed) {
+        await rearmPlan(
+          event,
+          storedPlan,
+          soundEnabled,
+          Math.max(now.getTime(), Date.now()),
+        );
+      }
+      nextPlans[event.id] = { ...storedPlan, departed: undefined };
       continue;
     }
 
     if (storedPlan) {
-      await cancelPlan(storedPlan);
+      // Keep a ringing signal visible when only the time zone has changed.
+      const ringingId = storedPlan.fingerprint === fingerprint
+        ? storedState.activeAlarm?.notificationId
+        : undefined;
+      await cancelPlan(storedPlan, ringingId);
     }
 
     const template = event.recurringTemplateId
@@ -519,10 +580,13 @@ async function synchronizeMeetingNotifications(
       event,
       template,
       soundEnabled,
+      storedPlan?.fingerprint === fingerprint &&
+        storedPlan.departureTimestamp - event.preparationMinutes * 60_000 <= Date.now(),
     );
   }
 
   await updateNotificationState((state) => ({ ...state, plans: nextPlans }));
+  needsRearm = false;
   return capabilities;
 }
 
@@ -539,6 +603,9 @@ function refillAfterDelivery(payload: AlarmPayload) {
   return refill;
 }
 
+// Return the user to whatever the alarm interrupted once it is answered.
+let interruptedAnotherApp = false;
+
 async function activateAlarm(payload: AlarmPayload) {
   const state = await loadNotificationState();
 
@@ -551,6 +618,7 @@ async function activateAlarm(payload: AlarmPayload) {
 
   startAlarmVibration();
   await setStoredActiveAlarm(payload);
+  if (openAlarmScreen()) interruptedAnotherApp = true;
   await refillAfterDelivery(payload);
 }
 
@@ -632,6 +700,10 @@ export async function performAlarmAction(
   payload: AlarmPayload,
   action: AlarmAction,
 ) {
+  if (action === 'left') {
+    const { eventId: id, eventDate, arrivalTime } = payload;
+    await setStoredDeparture({ id, eventDate, arrivalTime }, Date.now());
+  }
   const { activeAlarm } = await loadNotificationState();
   if (activeAlarm && activeAlarm.notificationId !== payload.notificationId) {
     // A delayed action from an older notification must not silence the new alarm.
@@ -646,6 +718,8 @@ export async function performAlarmAction(
   }
 
   await setStoredActiveAlarm(null);
+  leaveAlarmScreen(interruptedAnotherApp);
+  interruptedAnotherApp = false;
 }
 
 async function handleNotifeeEvent(event: NotifeeEvent) {

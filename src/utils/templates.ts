@@ -3,7 +3,9 @@ import type {
   DisplayEvent,
   RecurringDisplayEvent,
 } from '../types/display-event';
+import { withBuffer } from './buffer';
 import { addDays, toLocalDateId } from './date';
+import { getEventDepartureTimestamp } from './events';
 import { formatMinutes, parseTime } from './time';
 
 export const TEMPLATE_WEEKDAY_SHORT_LABELS: Record<TemplateWeekday, string> = {
@@ -170,6 +172,27 @@ export function getNextRecurringEvent(
     }
   }
   return null;
+}
+
+// Several occurrences are armed ahead, so one missed background delivery cannot
+// silence the rest of a series. A rarer series still gets its next occurrence.
+export function getUpcomingDepartures(
+  template: MeetingTemplate,
+  now: Date,
+  bufferMinutes = 0,
+  days = 14,
+): RecurringDisplayEvent[] {
+  const upcoming: RecurringDisplayEvent[] = [];
+  for (let offset = 0; offset <= days; offset++) {
+    for (const occurrence of recurringOnDay(template, addDays(now, offset))) {
+      const event = withBuffer(occurrence, bufferMinutes);
+      if (getEventDepartureTimestamp(event) > now.getTime()) upcoming.push(event);
+    }
+  }
+  if (upcoming.length) return upcoming;
+  const next = getNextRecurringEvent(
+    template, new Date(now.getTime() + bufferMinutes * 60_000), true);
+  return next ? [withBuffer(next, bufferMinutes)] : [];
 }
 
 export function getNextRecurringEvents(

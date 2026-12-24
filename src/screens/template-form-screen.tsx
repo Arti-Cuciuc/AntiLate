@@ -39,6 +39,7 @@ export type TemplateFormScreenProps = {
   template?: MeetingTemplate;
   templates: MeetingTemplate[];
   groups: Group[];
+  bufferMinutes: number;
   onBack: () => void;
   onSave: (draft: TemplateFormDraft) => void;
   onDelete?: () => void;
@@ -80,6 +81,7 @@ export function TemplateFormScreen({
   template,
   templates,
   groups,
+  bufferMinutes,
   onBack,
   onSave,
   onDelete,
@@ -632,6 +634,7 @@ export function TemplateFormScreen({
                             weekdays.join(','),
                           ].join(':')}
                           editor={editor}
+                          bufferMinutes={bufferMinutes}
                           template={{
                             ...template,
                             arrivalTime,

@@ -6,6 +6,8 @@ import type { TemplateWeekday } from './template';
  * derived occurrences, while ordinary persisted events remain unchanged.
  */
 export type DisplayEvent = PlannedEvent & {
+  // Derived from settings, never stored with the event.
+  bufferMinutes?: number;
   originalDate?: string;
   recurringTemplateId?: string;
   recurrenceWeekdays?: TemplateWeekday[];

@@ -23,7 +23,9 @@ import { useEvents } from './hooks/useEvents';
 import { useGroups } from './hooks/use-groups';
 import { useNotifications } from './hooks/use-notifications';
 import { useTemplates } from './hooks/use-templates';
+import { useTimeZoneReload } from './hooks/use-time-zone-reload';
 import { AppearanceScreen } from './screens/appearance-screen';
+import { BufferScreen } from './screens/buffer-screen';
 import { AboutScreen } from './screens/about-screen';
 import { AlarmScreen } from './screens/alarm-screen';
 import { EventFormScreen } from './screens/EventFormScreen';
@@ -55,6 +57,7 @@ type AppScreen =
   | 'template-edit'
   | 'schedule-changes'
   | 'appearance'
+  | 'buffer'
   | 'about';
 
 export function AntiLateApp() {
@@ -83,15 +86,6 @@ export function AntiLateApp() {
     updateTemplate,
     storage: templateStorage,
   } = templateState;
-  useEffect(() => {
-    if (!areEventsHydrated || !areTemplatesHydrated) return;
-    const refresh = () => syncRouteWidget(() => widgetSchedule(events, templates));
-    refresh();
-    const listener = AppState.addEventListener('change', state => {
-      if (state === 'active') refresh();
-    });
-    return () => listener.remove();
-  }, [areEventsHydrated, areTemplatesHydrated, events, templates]);
   const [screen, setScreen] = useState<AppScreen>('home');
   const notes = usePersistedCollection(loadNotes, saveNotes);
   const [calendarSpan, setCalendarSpan] = useState<CalendarSpan>(DEFAULT_CALENDAR_SPAN);
@@ -120,11 +114,23 @@ export function AntiLateApp() {
     templates,
     isHydrated: areEventsHydrated && areGroupsHydrated && areTemplatesHydrated,
   });
+  const { bufferMinutes } = notificationController;
+  useEffect(() => {
+    if (!areEventsHydrated || !areTemplatesHydrated) return;
+    const refresh = () => syncRouteWidget(() =>
+      widgetSchedule(events, templates, new Date(), bufferMinutes));
+    refresh();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => listener.remove();
+  }, [areEventsHydrated, areTemplatesHydrated, bufferMinutes, events, templates]);
   const notificationsReady =
     notificationController.capabilities.supported &&
     notificationController.capabilities.notificationsEnabled &&
     notificationController.capabilities.exactAlarmsEnabled &&
     notificationController.capabilities.fullScreenEnabled &&
+    notificationController.capabilities.overAppsEnabled &&
     notificationController.capabilities.channelEnabled;
 
   useEffect(() => {
@@ -177,6 +183,7 @@ export function AntiLateApp() {
           screen === 'groups' ||
             screen === 'templates' ||
             screen === 'appearance' ||
+            screen === 'buffer' ||
             screen === 'about'
             ? 'settings'
             : screen === 'notifications'
@@ -353,6 +360,11 @@ export function AntiLateApp() {
   const stores = [eventStorage, groupStorage, templateStorage, notes];
   const loadError = stores.some((store) => store.loadError);
   const saveError = stores.some((store) => store.saveError);
+  useTimeZoneReload(
+    screen === 'home' &&
+      !alarm &&
+      stores.every((store) => store.isHydrated && !store.isSaving && !store.saveError),
+  );
   const storageFeedback = (
     <StorageErrorModal
       loadError={loadError}
@@ -388,6 +400,7 @@ export function AntiLateApp() {
       <CalendarScreen
         selected={calendarDay}
         span={calendarSpan}
+        bufferMinutes={bufferMinutes}
         onSpan={setCalendarSpan}
         onMove={moveItem}
         onResize={resizeItem}
@@ -422,6 +435,7 @@ export function AntiLateApp() {
   } else if (screen === 'add') {
     activeScreen = (
       <EventFormScreen
+        events={events}
         key={addForm.revision}
         slot={addForm.slot}
         initialKind={addForm.initialKind}
@@ -434,8 +448,10 @@ export function AntiLateApp() {
   } else if (screen === 'edit' && selectedEvent) {
     activeScreen = (
       <EventFormScreen
+        events={events}
         event={selectedEvent}
         groups={groups}
+        templates={templates}
         onBack={() => finishEvent()}
         onDelete={handleDeleteEvent}
         onSubmit={handleEditEvent}
@@ -447,6 +463,8 @@ export function AntiLateApp() {
         groupCount={groups.length}
         templateCount={templates.length}
         onBack={returnHome}
+        bufferMinutes={bufferMinutes}
+        onBufferPress={() => setScreen('buffer')}
         onAppearancePress={() => setScreen('appearance')}
         onAboutPress={() => setScreen('about')}
         onGroupsPress={() => setScreen('groups')}
@@ -472,6 +490,14 @@ export function AntiLateApp() {
     );
   } else if (screen === 'appearance') {
     activeScreen = <AppearanceScreen onBack={() => setScreen('settings')} />;
+  } else if (screen === 'buffer') {
+    activeScreen = (
+      <BufferScreen
+        value={bufferMinutes}
+        onChange={notificationController.updateBuffer}
+        onBack={() => setScreen('settings')}
+      />
+    );
   } else if (screen === 'about') {
     activeScreen = <AboutScreen onBack={() => setScreen('settings')} />;
   } else if (screen === 'notifications') {
@@ -487,6 +513,9 @@ export function AntiLateApp() {
         onOpenExactAlarmSettings={notificationController.openExactAlarmSettings}
         onOpenFullScreenSettings={
           notificationController.openFullScreenAlarmSettings
+        }
+        onOpenOverAppsSettings={
+          notificationController.openOverAppsAlarmSettings
         }
         onRefresh={notificationController.refresh}
         onRequestPermission={notificationController.requestPermission}
@@ -518,6 +547,7 @@ export function AntiLateApp() {
       <ScheduleChangesScreen
         template={selectedTemplate}
         original={originalDate}
+        bufferMinutes={bufferMinutes}
         onBack={() => setScreen(templateReturnScreen)}
         onEdit={() => setScreen('template-edit')}
         onSave={(next) => {
@@ -532,6 +562,7 @@ export function AntiLateApp() {
       <TemplateFormScreen
         groups={groups}
         mode="add"
+        bufferMinutes={bufferMinutes}
         onBack={() => setScreen('templates')}
         onSave={handleAddTemplate}
         templates={templates}
@@ -542,6 +573,7 @@ export function AntiLateApp() {
       <TemplateFormScreen
         groups={groups}
         mode="edit"
+        bufferMinutes={bufferMinutes}
         onBack={() => {
           setSelectedTemplateId(null);
           setScreen(templateReturnScreen);
@@ -558,6 +590,9 @@ export function AntiLateApp() {
         events={events}
         groups={groups}
         remindersExpanded={remindersExpanded}
+        bufferMinutes={bufferMinutes}
+        departures={notificationController.departures}
+        onDepartedChange={notificationController.setDeparted}
         onToggleReminders={() => setRemindersExpanded((expanded) => !expanded)}
         templates={templates}
         onCalendarPress={() => {
