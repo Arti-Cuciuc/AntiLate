@@ -23,9 +23,11 @@ import { useEvents } from './hooks/useEvents';
 import { useGroups } from './hooks/use-groups';
 import { useNotifications } from './hooks/use-notifications';
 import { useTemplates } from './hooks/use-templates';
+import { useBackup } from './hooks/use-backup';
 import { useTimeZoneReload } from './hooks/use-time-zone-reload';
 import { AppearanceScreen } from './screens/appearance-screen';
 import { BufferScreen } from './screens/buffer-screen';
+import { BackupScreen } from './screens/backup-screen';
 import { AboutScreen } from './screens/about-screen';
 import { AlarmScreen } from './screens/alarm-screen';
 import { EventFormScreen } from './screens/EventFormScreen';
@@ -58,6 +60,7 @@ type AppScreen =
   | 'schedule-changes'
   | 'appearance'
   | 'buffer'
+  | 'backup'
   | 'about';
 
 export function AntiLateApp() {
@@ -115,6 +118,17 @@ export function AntiLateApp() {
     isHydrated: areEventsHydrated && areGroupsHydrated && areTemplatesHydrated,
   });
   const { bufferMinutes } = notificationController;
+  const backup = useBackup({
+    data: { events, groups, templates, notes: notes.items, bufferMinutes },
+    onRestore: (data) => {
+      // One synchronous batch: history never sees new templates with old events.
+      setGroups(data.groups);
+      templateStorage.setItems(data.templates);
+      eventStorage.setItems(data.events);
+      notes.setItems(data.notes);
+      notificationController.updateBuffer(data.bufferMinutes);
+    },
+  });
   useEffect(() => {
     if (!areEventsHydrated || !areTemplatesHydrated) return;
     const refresh = () => syncRouteWidget(() =>
@@ -184,6 +198,7 @@ export function AntiLateApp() {
             screen === 'templates' ||
             screen === 'appearance' ||
             screen === 'buffer' ||
+            screen === 'backup' ||
             screen === 'about'
             ? 'settings'
             : screen === 'notifications'
@@ -465,6 +480,8 @@ export function AntiLateApp() {
         onBack={returnHome}
         bufferMinutes={bufferMinutes}
         onBufferPress={() => setScreen('buffer')}
+        onBackupPress={() => setScreen('backup')}
+        lastBackup={backup.lastBackup ?? 'Нет'}
         onAppearancePress={() => setScreen('appearance')}
         onAboutPress={() => setScreen('about')}
         onGroupsPress={() => setScreen('groups')}
@@ -498,6 +515,8 @@ export function AntiLateApp() {
         onBack={() => setScreen('settings')}
       />
     );
+  } else if (screen === 'backup') {
+    activeScreen = <BackupScreen {...backup} onBack={() => setScreen('settings')} />;
   } else if (screen === 'about') {
     activeScreen = <AboutScreen onBack={() => setScreen('settings')} />;
   } else if (screen === 'notifications') {

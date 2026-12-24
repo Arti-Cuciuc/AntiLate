@@ -6,7 +6,7 @@ import { parseTime } from '../utils/time';
 
 const key = '@antilate/calendar-notes/v1';
 
-function isNote(value: unknown): value is CalendarNote {
+export function isNote(value: unknown): value is CalendarNote {
   const note = value as Partial<CalendarNote> | null;
   return (
     note?.kind === 'note' &&

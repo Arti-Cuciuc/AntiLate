@@ -11,9 +11,14 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.DocumentsContract
 import android.provider.Settings
+import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class AntiLateAlarmModule : Module() {
   private val context: Context?
@@ -34,6 +39,30 @@ class AntiLateAlarmModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("AntiLateAlarm")
+
+    lateinit var documentCreator: AppContextActivityResultLauncher<String, Uri?>
+
+    RegisterActivityContracts {
+      documentCreator = registerForActivityResult(CreateDocumentContract())
+    }
+
+    // Resolves to false when the user closes the system dialog.
+    AsyncFunction("saveTextFile") Coroutine { name: String, text: String ->
+      val uri = documentCreator.launch(name) ?: return@Coroutine false
+      val resolver = requireNotNull(context).contentResolver
+      withContext(Dispatchers.IO) {
+        try {
+          requireNotNull(resolver.openOutputStream(uri, "wt")).use {
+            it.write(text.toByteArray(Charsets.UTF_8))
+          }
+        } catch (error: Exception) {
+          // Do not leave an empty file that looks like a good backup.
+          runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+          throw error
+        }
+      }
+      true
+    }
 
     AsyncFunction("setLauncherDark") { dark: Boolean ->
       context?.let { updateLauncher(it, dark) }

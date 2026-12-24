@@ -12,6 +12,7 @@ type AntiLateAlarmNativeModule = {
   leaveAlarmScreen?(interrupted: boolean): boolean;
   startAlarmVibration(): boolean;
   stopAlarmVibration(): void;
+  saveTextFile?(name: string, text: string): Promise<boolean>;
 };
 
 const nativeModule =
@@ -67,4 +68,14 @@ export function startAlarmVibration() {
 
 export function stopAlarmVibration() {
   nativeModule?.stopAlarmVibration();
+}
+
+export function canSaveTextFile() {
+  return Boolean(nativeModule?.saveTextFile);
+}
+
+/** Opens the system "save as" dialog. Resolves to false when the user closes it. */
+export async function saveTextFile(name: string, text: string) {
+  if (!nativeModule?.saveTextFile) throw new Error('File saving is unavailable');
+  return nativeModule.saveTextFile(name, text);
 }

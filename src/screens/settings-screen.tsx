@@ -18,6 +18,8 @@ type SettingsScreenProps = {
   onAppearancePress: () => void;
   onBufferPress: () => void;
   bufferMinutes: number;
+  onBackupPress: () => void;
+  lastBackup: string;
   onGroupsPress: () => void;
   onNotificationsPress: () => void;
   onTemplatesPress: () => void;
@@ -40,6 +42,10 @@ const SETTINGS_ITEMS = [
     title: 'Запас времени',
   },
   {
+    id: 'backup',
+    title: 'Резервная копия',
+  },
+  {
     id: 'notifications',
     title: 'Уведомления',
   },
@@ -59,6 +65,8 @@ export function SettingsScreen({
   onAppearancePress,
   onBufferPress,
   bufferMinutes,
+  onBackupPress,
+  lastBackup,
   onGroupsPress,
   onNotificationsPress,
   onTemplatesPress,
@@ -72,6 +80,7 @@ export function SettingsScreen({
     groups: groupCount + ' из ' + MAX_GROUPS,
     templates: templateCount + ' из ' + MAX_TEMPLATES,
     buffer: bufferMinutes ? bufferMinutes + ' мин' : 'Нет',
+    backup: lastBackup,
     notifications: notificationStatus,
     theme: THEME_LABELS[preference],
     about: expo.version,
@@ -110,6 +119,8 @@ export function SettingsScreen({
                         ? onTemplatesPress
                         : item.id === 'buffer'
                           ? onBufferPress
+                        : item.id === 'backup'
+                          ? onBackupPress
                         : item.id === 'notifications'
                           ? onNotificationsPress
                           : item.id === 'about'

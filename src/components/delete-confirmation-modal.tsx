@@ -8,6 +8,8 @@ import { APP_TEXT } from '../constants/typography';
 import { cn } from '../utils/cn';
 
 type DeleteConfirmationModalProps = {
+  title?: string;
+  confirmLabel?: string;
   description: string;
   visible: boolean;
   onCancel: () => void;
@@ -15,6 +17,8 @@ type DeleteConfirmationModalProps = {
 };
 
 export function DeleteConfirmationModal({
+  title = 'Точно хотите удалить?',
+  confirmLabel = 'Удалить',
   description,
   visible,
   onCancel,
@@ -31,7 +35,7 @@ export function DeleteConfirmationModal({
     >
       <View className="flex-1 justify-end bg-overlay px-[18px]">
         <Pressable
-          accessibilityLabel="Закрыть подтверждение удаления"
+          accessibilityLabel="Закрыть подтверждение"
           className="absolute inset-0"
           onPress={onCancel}
         />
@@ -41,7 +45,7 @@ export function DeleteConfirmationModal({
           style={{ marginBottom: Math.max(insets.bottom + 18, 30) }}
         >
           <Text className={cn(APP_TEXT.large, 'text-ink')}>
-            Точно хотите удалить?
+            {title}
           </Text>
           <Text className={cn(APP_TEXT.medium, 'mt-2 text-muted')}>
             {description}
@@ -49,7 +53,7 @@ export function DeleteConfirmationModal({
 
           <View className="mt-5 flex-row gap-2">
             <Pressable
-              accessibilityLabel="Отменить удаление"
+              accessibilityLabel="Отмена"
               accessibilityRole="button"
               className="h-[52px] flex-1 items-center justify-center rounded-[18px] bg-action"
               onPress={onCancel}
@@ -59,13 +63,13 @@ export function DeleteConfirmationModal({
               </Text>
             </Pressable>
             <Pressable
-              accessibilityLabel="Подтвердить удаление"
+              accessibilityLabel={confirmLabel}
               accessibilityRole="button"
               className="h-[52px] flex-1 items-center justify-center rounded-[18px] bg-danger"
               onPress={onConfirm}
             >
               <Text className={cn(APP_TEXT.mediumStrong, 'text-on-danger')}>
-                Удалить
+                {confirmLabel}
               </Text>
             </Pressable>
           </View>
