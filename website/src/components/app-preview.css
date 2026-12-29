@@ -84,6 +84,7 @@
 @media (prefers-reduced-motion: reduce) { .preview-number.active::after { animation: none; } }
 /* The keypad reaches the bottom edge of the phone, under the home bar. */
 .preview-form-page:has(.preview-keypad) { bottom: 0; }
+.preview-scene:has(.preview-keypad) .preview-system-navigation { background: var(--preview-sheet); }
 .preview-keypad { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 12px var(--preview-gutter) 34px; border-radius: 24px 24px 0 0; background: var(--preview-sheet); display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; animation: screen-in 260ms var(--motion-ease); }
 .preview-keypad button { height: 52px; border-radius: 18px; background: var(--preview-canvas); display: grid; place-items: center; }
 .preview-keypad button:active { opacity: .84; transform: scale(.982); }
