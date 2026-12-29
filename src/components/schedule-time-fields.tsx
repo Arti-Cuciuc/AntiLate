@@ -1,8 +1,11 @@
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { APP_TEXT as T } from '../constants/typography';
 import { formatTimeInput } from '../utils/time';
-import { useTheme } from './theme-provider';
+import { NumberField } from './keypad';
 import { t } from '../i18n/translate';
+
+// The template form has its own time fields under the same keypad.
+const ids = ['change-time', 'change-travel', 'change-prep'];
 
 export function ScheduleTimeFields({
   time,
@@ -19,7 +22,6 @@ export function ScheduleTimeFields({
   setTravel: (value: string) => void;
   setPrep: (value: string) => void;
 }) {
-  const { colors } = useTheme();
   const fields = [
     { label: t('БЫТЬ К'), value: time, set: setTime },
     { label: t('В ДОРОГЕ'), value: travel, set: setTravel },
@@ -30,27 +32,19 @@ export function ScheduleTimeFields({
       {fields.map(({ label, value, set }, index) => (
         <View key={label} className="flex-1 gap-[7px]">
           <Text adjustsFontSizeToFit numberOfLines={1} className={T.mediumStrong + ' ml-3 text-ink'}>{label}</Text>
-          <View className="h-[54px] flex-row items-center rounded-[18px] border-[2.5px] border-outline bg-canvas px-3">
-            <TextInput
-              accessibilityLabel={index ? t('{name} в минутах', { name: label }) : label}
-              keyboardType="number-pad"
-              className={T.large + ' h-full flex-1 p-0 tabular-nums text-ink'}
-              maxLength={index ? 3 : 5}
-              value={value}
-              selectTextOnFocus
-              selectionColor={colors.wine}
-              placeholderTextColor={colors.placeholder}
-              placeholder={index ? '30' : '14:30'}
-              onChangeText={(v) =>
-                set(index ? v.replace(/\D/g, '') : formatTimeInput(v, value))
-              }
-            />
-            {index > 0 && (
-              <Text pointerEvents="none" className={T.small + ' text-muted'}>
-                {t('мин')}
-              </Text>
-            )}
-          </View>
+          <NumberField
+            id={ids[index]}
+            next={ids[index + 1]}
+            accessibilityLabel={index ? t('{name} в минутах', { name: label }) : label}
+            className="h-[54px] rounded-[18px] border-[2.5px] border-outline bg-canvas px-3"
+            maxLength={index ? 3 : 5}
+            value={value}
+            placeholder={index ? '30' : '14:30'}
+            suffix={index ? t('мин') : undefined}
+            onChangeText={(v) =>
+              set(index ? v.replace(/\D/g, '') : formatTimeInput(v, value))
+            }
+          />
         </View>
       ))}
     </View>

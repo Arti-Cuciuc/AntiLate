@@ -43,7 +43,19 @@
       "expo-font",
       "expo-dev-client",
       "./plugins/with-antilate-alarm",
-      "expo-system-ui"
+      "expo-system-ui",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F7F5F1",
+          "image": "./assets/antilate-splash-light.png",
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#141516",
+            "image": "./assets/antilate-adaptive-foreground.png"
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {

@@ -6,8 +6,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Alert, Keyboard, ScrollView, Text, View } from 'react-native';
+import { Keyboard, ScrollView, Text, View } from 'react-native';
 import { ScheduleDatePicker } from '../components/schedule-date-picker';
+import { KeypadDismissArea, KeypadHost } from '../components/keypad';
+import { showMessage } from '../components/message-modal';
 import { MotionModal } from '../components/motion/motion-modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '../components/back-button';
@@ -100,17 +102,27 @@ export function ScheduleChangesScreen({
 }) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollOffset = useRef(0);
   return (
-    <View className="flex-1 bg-paper">
+    <KeypadHost
+      className="bg-paper"
+      onReveal={(distance) =>
+        scroll.current?.scrollTo({ y: scrollOffset.current + distance })
+      }
+    >
       <ScrollView
         ref={scroll}
+        onScroll={(e) => {
+          scrollOffset.current = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: Math.max(30, insets.top + 14),
           paddingBottom: insets.bottom + 24,
         }}
       >
-        <View className="w-full max-w-[596px] self-center gap-4 px-[18px]">
+        <KeypadDismissArea className="w-full max-w-[596px] self-center gap-4 px-[18px]">
           <View className="flex-row items-center gap-3">
             <Text numberOfLines={1} className={T.large + ' flex-1 text-ink'}>
               {template.name}
@@ -135,9 +147,9 @@ export function ScheduleChangesScreen({
             onSave={onSave}
             onChoose={() => scroll.current?.scrollTo({ y: 0 })}
           />
-        </View>
+        </KeypadDismissArea>
       </ScrollView>
-    </View>
+    </KeypadHost>
   );
 }
 
@@ -272,7 +284,7 @@ export function ScheduleChangesForm({
     if (!valid || !slot) {
       if (!slot || (action === 'time' && timingValid && !warning))
         return template;
-      Alert.alert(
+      showMessage(
         t('Проверьте исключение'),
         t('Проверьте время, количество встреч и длительность дороги и сборов.'),
       );
@@ -280,7 +292,7 @@ export function ScheduleChangesForm({
     }
     const first = localDay(slot.date);
     if (first.setMinutes(parseTime(slot.time)!) <= current.getTime()) {
-      Alert.alert(t('Встреча уже началась'), t('Откройте расписание заново.'));
+      showMessage(t('Встреча уже началась'), t('Откройте расписание заново.'));
       return null;
     }
     try {
@@ -289,7 +301,7 @@ export function ScheduleChangesForm({
         preparationMinutes,
       });
     } catch (error) {
-      Alert.alert(t('Проверьте время'), String((error as Error).message));
+      showMessage(t('Проверьте время'), String((error as Error).message));
       return null;
     }
   }

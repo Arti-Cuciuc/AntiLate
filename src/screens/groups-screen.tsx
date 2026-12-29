@@ -267,7 +267,9 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
                           ref={(input) => {
                             groupInputRefs.current[group.id] = input;
                           }}
+                          cursorColor={colors.wine}
                           selectionColor={colors.wine}
+                          selectionHandleColor={colors.wine}
                           style={{
                             borderColor: invalidGroupIds.includes(group.id)
                               ? colors.error

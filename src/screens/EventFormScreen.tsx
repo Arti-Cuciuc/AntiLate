@@ -1,7 +1,6 @@
 import { useTheme } from '../components/theme-provider';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -18,6 +17,13 @@ import { DateSelector } from '../components/DateSelector';
 import { DeleteConfirmationModal } from '../components/delete-confirmation-modal';
 import { EntryKindSwitch } from '../components/entry-kind-switch';
 import { GroupPicker } from '../components/group-picker';
+import {
+  KeypadDismissArea,
+  KeypadHost,
+  NumberField,
+  type KeypadHandle,
+} from '../components/keypad';
+import { showMessage } from '../components/message-modal';
 import { PlaceSuggestions } from '../components/place-suggestions';
 import { TemplatePickerModal } from '../components/template-picker-modal';
 import { APP_TEXT, FORM_LABEL_TEXT } from '../constants/typography';
@@ -80,8 +86,8 @@ export function EventFormScreen({
   const { height } = useWindowDimensions();
   const isShortFormScreen = height < 780;
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const timeInputRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const dayInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const scrollOffset = useRef(0);
+  const keypad = useRef<KeypadHandle>(null);
   const initialDate = event?.eventDate ?? slot?.eventDate;
   const [fixedDate, setFixedDate] = useState(initialDate);
   const today = new Date();
@@ -159,19 +165,13 @@ export function EventFormScreen({
     // Do not carry over the group of a previously chosen place.
     setGroupId(groups.some((group) => group.id === item.groupId) ? item.groupId : null);
     if (arrivalTime) Keyboard.dismiss();
-    else timeInputRef.current?.focus();
+    else keypad.current?.open('time');
   };
 
   // Typing a known name in full works like choosing it, but never replaces input.
   const completeTypedPlace = () => {
     const known = places.find((item) => item.key === currentPlace);
     if (known && !isReminder && !travelTime && !preparationTime) applyDurations(known);
-  };
-
-  const revealDateField = () => {
-    setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 250);
   };
 
   const selectDateChoice = (choice: DateChoice) => {
@@ -181,7 +181,7 @@ export function EventFormScreen({
 
     if (choice === 'custom') {
       setTimeout(() => {
-        dayInputRef.current?.focus();
+        keypad.current?.open('day');
       }, 100);
     }
   };
@@ -192,6 +192,7 @@ export function EventFormScreen({
     }
 
     Keyboard.dismiss();
+    keypad.current?.close();
     setIsDeleteConfirmationVisible(true);
   };
 
@@ -224,7 +225,7 @@ export function EventFormScreen({
       return;
     }
 
-    Alert.alert(
+    showMessage(
       t('Применить шаблон?'),
       t('Введённые данные заменятся. Выбранная дата останется без изменений.'),
       [
@@ -314,13 +315,23 @@ export function EventFormScreen({
   };
 
   return (
-    <View className="flex-1 bg-paper">
+    <KeypadHost
+      ref={keypad}
+      className="bg-paper"
+      onReveal={(distance) =>
+        scrollViewRef.current?.scrollTo({ y: scrollOffset.current + distance })
+      }
+    >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
       >
         <ScrollView
           ref={scrollViewRef}
+          onScroll={(e) => {
+            scrollOffset.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             flexGrow: 1,
             paddingBottom: Math.max(
@@ -332,7 +343,7 @@ export function EventFormScreen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View className="w-full max-w-[596px] flex-1 self-center px-[18px]">
+          <KeypadDismissArea className="w-full max-w-[596px] flex-1 self-center px-[18px]">
             <View className="min-h-[45px] flex-row items-center justify-between">
               {event ? (
                 <Text
@@ -403,7 +414,9 @@ export function EventFormScreen({
                   placeholderTextColor={colors.placeholder}
                   onBlur={completeTypedPlace}
                   returnKeyType="next"
+                  cursorColor={colors.wine}
                   selectionColor={colors.wine}
+                  selectionHandleColor={colors.wine}
                   value={place}
                 />
                 <PlaceSuggestions places={suggestions} onSelect={selectPlace} />
@@ -428,7 +441,9 @@ export function EventFormScreen({
                       : t('Например, встреча с Максимом')
                   }
                   placeholderTextColor={colors.placeholder}
+                  cursorColor={colors.wine}
                   selectionColor={colors.wine}
+                  selectionHandleColor={colors.wine}
                   style={{ textAlignVertical: 'top' }}
                   value={detail}
                 />
@@ -439,30 +454,22 @@ export function EventFormScreen({
                   <Text className={cn(labelClassName, 'ml-4')}>
                     {isReminder ? t('НАПОМНИТЬ В') : t('БЫТЬ К')}
                   </Text>
-                  <TextInput
-                    ref={timeInputRef}
+                  <NumberField
+                    id="time"
+                    next={isReminder ? undefined : 'travel'}
                     accessibilityLabel={
                       isReminder ? t('Время напоминания') : t('Время встречи')
                     }
-                    className={cn(
-                      inputFrameClassName,
-                      APP_TEXT.large,
-                      'tabular-nums',
-                    )}
-                    keyboardType="number-pad"
+                    borderColor={
+                      arrivalTimeError ? colors.error : colors.outline
+                    }
+                    className={inputFrameClassName}
                     maxLength={5}
                     onChangeText={(value) => {
                       setArrivalTime(formatTimeInput(value, arrivalTime));
                       setError('');
                     }}
                     placeholder="14:30"
-                    placeholderTextColor={colors.placeholder}
-                    selectionColor={colors.wine}
-                    style={{
-                      borderColor: arrivalTimeError
-                        ? colors.error
-                        : colors.outline,
-                    }}
                     value={arrivalTime}
                   />
                 </View>
@@ -473,68 +480,39 @@ export function EventFormScreen({
                       <Text adjustsFontSizeToFit numberOfLines={1} className={cn(labelClassName, 'ml-4')}>
                         {t('В ДОРОГЕ')}
                       </Text>
-                      <View className="relative">
-                        <TextInput
-                          accessibilityLabel={t('Время в дороге в минутах')}
-                          className={cn(
-                            inputFrameClassName,
-                            APP_TEXT.large,
-                            'w-full pr-12 tabular-nums',
-                          )}
-                          keyboardType="number-pad"
-                          maxLength={3}
-                          onChangeText={(value) => {
-                            setTravelTime(value.replace(/\D/g, ''));
-                            setError('');
-                          }}
-                          placeholder="30"
-                          placeholderTextColor={colors.placeholder}
-                          selectionColor={colors.wine}
-                          value={travelTime}
-                        />
-                        <Text
-                          className={cn(
-                            APP_TEXT.small,
-                            'absolute right-4 top-5 text-muted',
-                          )}
-                        >
-                          {t('мин')}
-                        </Text>
-                      </View>
+                      <NumberField
+                        id="travel"
+                        next="prep"
+                        accessibilityLabel={t('Время в дороге в минутах')}
+                        className={inputFrameClassName}
+                        maxLength={3}
+                        onChangeText={(value) => {
+                          setTravelTime(value.replace(/\D/g, ''));
+                          setError('');
+                        }}
+                        placeholder="30"
+                        suffix={t('мин')}
+                        value={travelTime}
+                      />
                     </View>
 
                     <View className="flex-1 gap-[7px]">
                       <Text adjustsFontSizeToFit numberOfLines={1} className={cn(labelClassName, 'ml-4')}>
                         {t('НА СБОРЫ')}
                       </Text>
-                      <View className="relative">
-                        <TextInput
-                          accessibilityLabel={t('Время на сборы в минутах')}
-                          className={cn(
-                            inputFrameClassName,
-                            APP_TEXT.large,
-                            'w-full pr-10 tabular-nums',
-                          )}
-                          keyboardType="number-pad"
-                          maxLength={3}
-                          onChangeText={(value) => {
-                            setPreparationTime(value.replace(/\D/g, ''));
-                            setError('');
-                          }}
-                          placeholder="30"
-                          placeholderTextColor={colors.placeholder}
-                          selectionColor={colors.wine}
-                          value={preparationTime}
-                        />
-                        <Text
-                          className={cn(
-                            APP_TEXT.small,
-                            'absolute right-3 top-5 text-muted',
-                          )}
-                        >
-                          {t('мин')}
-                        </Text>
-                      </View>
+                      <NumberField
+                        id="prep"
+                        accessibilityLabel={t('Время на сборы в минутах')}
+                        className={inputFrameClassName}
+                        maxLength={3}
+                        onChangeText={(value) => {
+                          setPreparationTime(value.replace(/\D/g, ''));
+                          setError('');
+                        }}
+                        placeholder="30"
+                        suffix={t('мин')}
+                        value={preparationTime}
+                      />
                     </View>
                   </>
                 )}
@@ -552,7 +530,6 @@ export function EventFormScreen({
               <DateSelector
                 choice={dateChoice}
                 customDay={customDay}
-                dayInputRef={dayInputRef}
                 isCompact={isShortFormScreen}
                 onChoiceChange={selectDateChoice}
                 onCustomDayChange={(value) => {
@@ -560,7 +537,6 @@ export function EventFormScreen({
                   setCustomDay(value.replace(/\D/g, ''));
                   setError('');
                 }}
-                onCustomDayFocus={revealDateField}
                 resolvedMonth={resolvedMonth}
               />
 
@@ -618,7 +594,7 @@ export function EventFormScreen({
                 </Pressable>
               ) : null}
             </View>
-          </View>
+          </KeypadDismissArea>
         </ScrollView>
       </KeyboardAvoidingView>
       <TemplatePickerModal
@@ -640,6 +616,6 @@ export function EventFormScreen({
         }}
         visible={isDeleteConfirmationVisible}
       />
-    </View>
+    </KeypadHost>
   );
 }

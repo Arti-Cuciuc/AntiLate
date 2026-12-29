@@ -1,7 +1,8 @@
 import { Wordmark } from '../components/wordmark';
 import { useTheme } from '../components/theme-provider';
 import { expo } from '../../app.json';
-import { Alert, Linking, ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
+import { showMessage } from '../components/message-modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MotionPressable as Pressable } from '../components/motion/motion-pressable';
@@ -19,7 +20,7 @@ function openPrivacyPolicy() {
   // The site has two languages: Russian and English.
   const url = SITE_URL + (getLanguage() === 'ru' ? '/privacy/' : '/en/privacy/');
   Linking.openURL(url).catch(() => {
-    Alert.alert(t('Не удалось открыть страницу'), url);
+    showMessage(t('Не удалось открыть страницу'), url);
   });
 }
 

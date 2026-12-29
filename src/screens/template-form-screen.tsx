@@ -21,6 +21,12 @@ import { MotionToggle } from '../components/motion/motion-toggle';
 import { MotionPressable as Pressable } from '../components/motion/motion-pressable';
 import { DeleteConfirmationModal } from '../components/delete-confirmation-modal';
 import { GroupPicker } from '../components/group-picker';
+import {
+  KeypadDismissArea,
+  KeypadHost,
+  NumberField,
+  type KeypadHandle,
+} from '../components/keypad';
 import { APP_TEXT, FORM_LABEL_TEXT } from '../constants/typography';
 import type { Group } from '../types/group';
 import type { MeetingTemplate, TemplateWeekday } from '../types/template';
@@ -93,6 +99,7 @@ export function TemplateFormScreen({
   const isCompact = height < 820;
   const editor = useRef<ExceptionEditor>(null);
   const scrollOffset = useRef(0);
+  const keypad = useRef<KeypadHandle>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const section = useRef<ComponentRef<typeof View>>(null);
   const [expanded, setExpanded] = useState(false);
@@ -189,6 +196,7 @@ export function TemplateFormScreen({
     }
 
     Keyboard.dismiss();
+    keypad.current?.close();
     setIsDeleteConfirmationVisible(true);
   };
 
@@ -278,7 +286,13 @@ export function TemplateFormScreen({
     invalidFields.includes(field);
 
   return (
-    <View className="flex-1 bg-paper">
+    <KeypadHost
+      ref={keypad}
+      className="bg-paper"
+      onReveal={(distance) =>
+        scroll.current?.scrollTo({ y: scrollOffset.current + distance })
+      }
+    >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
@@ -297,7 +311,7 @@ export function TemplateFormScreen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View className="w-full max-w-[596px] flex-1 self-center px-[18px]">
+          <KeypadDismissArea className="w-full max-w-[596px] flex-1 self-center px-[18px]">
             <View className="h-[45px] flex-row items-center justify-between">
               <Text
                 className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}
@@ -335,7 +349,9 @@ export function TemplateFormScreen({
                   placeholder={t('Например, Университет')}
                   placeholderTextColor={colors.placeholder}
                   returnKeyType="next"
+                  cursorColor={colors.wine}
                   selectionColor={colors.wine}
+                  selectionHandleColor={colors.wine}
                   style={{
                     borderColor: hasInvalidField('name')
                       ? colors.error
@@ -359,7 +375,9 @@ export function TemplateFormScreen({
                   placeholder={t('Например, Политех')}
                   placeholderTextColor={colors.placeholder}
                   returnKeyType="next"
+                  cursorColor={colors.wine}
                   selectionColor={colors.wine}
+                  selectionHandleColor={colors.wine}
                   style={{
                     borderColor: hasInvalidField('place')
                       ? colors.error
@@ -384,7 +402,9 @@ export function TemplateFormScreen({
                   onChangeText={setDetail}
                   placeholder={t('Например, первая пара')}
                   placeholderTextColor={colors.placeholder}
+                  cursorColor={colors.wine}
                   selectionColor={colors.wine}
+                  selectionHandleColor={colors.wine}
                   style={{ textAlignVertical: 'top' }}
                   value={detail}
                 />
@@ -393,28 +413,22 @@ export function TemplateFormScreen({
               <View className="flex-row gap-2">
                 <View className="flex-1 gap-[7px]">
                   <Text className={labelClassName}>{t('БЫТЬ К')}</Text>
-                  <TextInput
+                  <NumberField
+                    id="time"
+                    next="travel"
                     accessibilityLabel={t('Время встречи')}
-                    className={cn(
-                      inputFrameClassName,
-                      APP_TEXT.large,
-                      'tabular-nums',
-                    )}
-                    keyboardType="number-pad"
+                    borderColor={
+                      arrivalTimeError || hasInvalidField('arrivalTime')
+                        ? colors.error
+                        : colors.outline
+                    }
+                    className={inputFrameClassName}
                     maxLength={5}
                     onChangeText={(value) => {
                       setArrivalTime(formatTimeInput(value, arrivalTime));
                       clearError('arrivalTime');
                     }}
                     placeholder="14:30"
-                    placeholderTextColor={colors.placeholder}
-                    selectionColor={colors.wine}
-                    style={{
-                      borderColor:
-                        arrivalTimeError || hasInvalidField('arrivalTime')
-                          ? colors.error
-                          : colors.outline,
-                    }}
                     value={arrivalTime}
                   />
                 </View>
@@ -423,81 +437,49 @@ export function TemplateFormScreen({
                   <Text adjustsFontSizeToFit numberOfLines={1} className={labelClassName}>
                         {t('В ДОРОГЕ')}
                       </Text>
-                  <View className="relative">
-                    <TextInput
-                      accessibilityLabel={t('Время в дороге в минутах')}
-                      className={cn(
-                        inputFrameClassName,
-                        APP_TEXT.large,
-                        'w-full pr-12 tabular-nums',
-                      )}
-                      keyboardType="number-pad"
-                      maxLength={3}
-                      onChangeText={(value) => {
-                        setTravelTime(value.replace(/\D/g, ''));
-                        clearError('travelTime');
-                      }}
-                      placeholder="30"
-                      placeholderTextColor={colors.placeholder}
-                      selectionColor={colors.wine}
-                      style={{
-                        borderColor:
-                          travelTimeError || hasInvalidField('travelTime')
-                            ? colors.error
-                            : colors.outline,
-                      }}
-                      value={travelTime}
-                    />
-                    <Text
-                      className={cn(
-                        APP_TEXT.small,
-                        'absolute right-3 top-5 text-muted',
-                      )}
-                    >
-                      {t('мин')}
-                    </Text>
-                  </View>
+                  <NumberField
+                    id="travel"
+                    next="prep"
+                    accessibilityLabel={t('Время в дороге в минутах')}
+                    borderColor={
+                      travelTimeError || hasInvalidField('travelTime')
+                        ? colors.error
+                        : colors.outline
+                    }
+                    className={inputFrameClassName}
+                    maxLength={3}
+                    onChangeText={(value) => {
+                      setTravelTime(value.replace(/\D/g, ''));
+                      clearError('travelTime');
+                    }}
+                    placeholder="30"
+                    suffix={t('мин')}
+                    value={travelTime}
+                  />
                 </View>
 
                 <View className="flex-1 gap-[7px]">
                   <Text adjustsFontSizeToFit numberOfLines={1} className={labelClassName}>
                         {t('НА СБОРЫ')}
                       </Text>
-                  <View className="relative">
-                    <TextInput
-                      accessibilityLabel={t('Время на сборы в минутах')}
-                      className={cn(
-                        inputFrameClassName,
-                        APP_TEXT.large,
-                        'w-full pr-10 tabular-nums',
-                      )}
-                      keyboardType="number-pad"
-                      maxLength={3}
-                      onChangeText={(value) => {
-                        setPreparationTime(value.replace(/\D/g, ''));
-                        clearError('preparationTime');
-                      }}
-                      placeholder="30"
-                      placeholderTextColor={colors.placeholder}
-                      selectionColor={colors.wine}
-                      style={{
-                        borderColor:
-                          preparationTimeError ||
-                          hasInvalidField('preparationTime')
-                            ? colors.error
-                            : colors.outline,
-                      }}
-                      value={preparationTime}
-                    />
-                    <Text
-                      className={cn(
-                        APP_TEXT.small,
-                        'absolute right-3 top-5 text-muted',
-                      )}
-                    >
-                      {t('мин')}
-                    </Text>
-                  </View>
+                  <NumberField
+                    id="prep"
+                    accessibilityLabel={t('Время на сборы в минутах')}
+                    borderColor={
+                      preparationTimeError || hasInvalidField('preparationTime')
+                        ? colors.error
+                        : colors.outline
+                    }
+                    className={inputFrameClassName}
+                    maxLength={3}
+                    onChangeText={(value) => {
+                      setPreparationTime(value.replace(/\D/g, ''));
+                      clearError('preparationTime');
+                    }}
+                    placeholder="30"
+                    suffix={t('мин')}
+                    value={preparationTime}
+                  />
                 </View>
               </View>
 
@@ -703,7 +685,7 @@ export function TemplateFormScreen({
                 </Pressable>
               ) : null}
             </View>
-          </View>
+          </KeypadDismissArea>
         </ScrollView>
       </KeyboardAvoidingView>
       <DeleteConfirmationModal
@@ -719,6 +701,6 @@ export function TemplateFormScreen({
         }}
         visible={isDeleteConfirmationVisible}
       />
-    </View>
+    </KeypadHost>
   );
 }

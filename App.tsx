@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LanguageProvider } from './src/components/language-provider';
 import { ThemeProvider } from './src/components/theme-provider';
+import { MessageHost } from './src/components/message-modal';
 import { MotionProvider } from './src/components/motion/motion-provider';
 
 import { AntiLateApp } from './src/AntiLateApp';
@@ -39,6 +40,7 @@ function AppContent() {
   return (
     <MotionProvider>
       <AntiLateApp />
+      <MessageHost />
     </MotionProvider>
   );
 }

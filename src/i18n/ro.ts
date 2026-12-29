@@ -447,4 +447,6 @@ export const ro: Dictionary = {
   'Продолжить': 'Continuă',
   'Дорога {travel} мин': 'Drum {travel} min',
   'Пока нет': 'Încă nu',
+  'Далее': 'Înainte',
+  'Стереть': 'Șterge',
 };

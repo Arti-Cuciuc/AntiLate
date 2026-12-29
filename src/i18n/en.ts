@@ -442,4 +442,6 @@ export const en = {
   'Продолжить': 'Continue',
   'Дорога {travel} мин': 'Travel {travel} min',
   'Пока нет': 'None yet',
+  'Далее': 'Next',
+  'Стереть': 'Delete',
 } as const;

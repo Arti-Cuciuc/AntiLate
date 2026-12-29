@@ -1,7 +1,6 @@
-import { useTheme } from './theme-provider';
-import type { ComponentRef, RefObject } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { NumberField } from './keypad';
 import { MotionView } from './motion/motion-view';
 import { MotionPressable as Pressable } from './motion/motion-pressable';
 import { APP_TEXT, FORM_LABEL_TEXT } from '../constants/typography';
@@ -12,12 +11,10 @@ import { t } from '../i18n/translate';
 type DateSelectorProps = {
   choice: DateChoice;
   customDay: string;
-  dayInputRef: RefObject<ComponentRef<typeof TextInput> | null>;
   isCompact: boolean;
   resolvedMonth: string | null;
   onChoiceChange: (choice: DateChoice) => void;
   onCustomDayChange: (value: string) => void;
-  onCustomDayFocus: () => void;
 };
 
 const DATE_OPTIONS = [
@@ -29,14 +26,11 @@ const DATE_OPTIONS = [
 export function DateSelector({
   choice,
   customDay,
-  dayInputRef,
   isCompact,
   resolvedMonth,
   onChoiceChange,
   onCustomDayChange,
-  onCustomDayFocus,
 }: DateSelectorProps) {
-  const { colors } = useTheme();
   return (
     <MotionView enter={false} className="gap-[7px]">
       <Text className={cn(FORM_LABEL_TEXT, 'ml-4 text-ink')}>{t('ДАТА')}</Text>
@@ -81,22 +75,17 @@ export function DateSelector({
         {choice === 'custom' ? (
           <MotionView className="mt-px">
             <View className="h-[54px] flex-row items-center rounded-2xl border-[2.5px] border-outline bg-paper px-[14px]">
-              <TextInput
-                ref={dayInputRef}
-                accessibilityLabel={t('День встречи')}
-                className={cn(
-                  APP_TEXT.large,
-                  'h-full w-[58px] p-0 text-center text-ink tabular-nums',
-                )}
-                keyboardType="number-pad"
-                maxLength={2}
-                onChangeText={onCustomDayChange}
-                onFocus={onCustomDayFocus}
-                placeholder="—"
-                placeholderTextColor={colors.placeholder}
-                selectionColor={colors.wine}
-                value={customDay}
-              />
+              <View className="w-[58px]">
+                <NumberField
+                  id="day"
+                  accessibilityLabel={t('День встречи')}
+                  className="h-12 justify-center"
+                  maxLength={2}
+                  onChangeText={onCustomDayChange}
+                  placeholder="—"
+                  value={customDay}
+                />
+              </View>
               <View className="mx-[15px] h-[30px] w-[1.5px] bg-divider" />
               <Text
                 className={cn(

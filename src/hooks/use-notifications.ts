@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState } from 'react-native';
+import { AppState } from 'react-native';
+import { showMessage } from '../components/message-modal';
 
 import {
   getNotificationCapabilities,
@@ -71,7 +72,7 @@ export function useNotifications({
     setIsRefreshing(false);
     if (!errorReported.current) {
       errorReported.current = true;
-      Alert.alert(t('Не удалось настроить напоминания'),
+      showMessage(t('Не удалось настроить напоминания'),
         t('Откройте настройки уведомлений и проверьте разрешения. Затем перезапустите приложение.'));
     }
   }, []);
@@ -208,7 +209,7 @@ export function useNotifications({
   const setDeparted = useCallback(
     (event: DisplayEvent, left: boolean) => {
       void setStoredDeparture(event, left ? Date.now() : null).catch(() => {
-        Alert.alert(t('Не удалось сохранить отметку'), t('Попробуйте ещё раз.'));
+        showMessage(t('Не удалось сохранить отметку'), t('Попробуйте ещё раз.'));
       });
     },
     [],
@@ -217,7 +218,7 @@ export function useNotifications({
   const updateBuffer = useCallback((minutes: number) => {
     void setStoredBuffer(minutes)
       .then(() => setBufferMinutes(minutes))
-      .catch(() => Alert.alert(t('Не удалось сохранить запас'), t('Попробуйте ещё раз.')));
+      .catch(() => showMessage(t('Не удалось сохранить запас'), t('Попробуйте ещё раз.')));
   }, []);
 
   return {

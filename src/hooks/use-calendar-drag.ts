@@ -6,11 +6,11 @@ import {
   type RefObject,
 } from 'react';
 import {
-  Alert,
   type GestureResponderEvent,
   type ScrollView,
   type View,
 } from 'react-native';
+import { showMessage } from '../components/message-modal';
 import * as Haptics from 'expo-haptics';
 import type { CalendarItem, CalendarSlot } from '../utils/calendar';
 import { GUTTER, maxScroll, type CalendarScroll } from '../utils/calendar-grid';
@@ -194,7 +194,7 @@ export function useCalendarDrag(
           slot.arrivalTime === item.arrivalTime
         )
           return;
-        if (error) return Alert.alert(t('Запись не перенесена'), error);
+        if (error) return showMessage(t('Запись не перенесена'), error);
         onMove(item, slot);
       },
     };

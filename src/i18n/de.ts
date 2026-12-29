@@ -451,4 +451,6 @@ export const de: Dictionary = {
   'Продолжить': 'Weiter',
   'Дорога {travel} мин': 'Weg {travel} min',
   'Пока нет': 'Noch keine',
+  'Далее': 'Weiter',
+  'Стереть': 'Löschen',
 };
