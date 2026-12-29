@@ -1,9 +1,12 @@
 name: Release APK
 
-# Publishes the APK described in release/ when a version tag is pushed.
+# A version tag publishes the APK described in release/. A later change of
+# release/ on main replaces the file and notes of that same version.
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['release/**']
 
 permissions:
   contents: write
@@ -18,8 +21,17 @@ jobs:
         run: |
           curl -fsSL --retry 3 -o AntiLate.apk "$(jq -r .url release/apk.json)"
           echo "$(jq -r .sha256 release/apk.json)  AntiLate.apk" | sha256sum --check
-          test "v$(jq -r .version release/apk.json)" = "$GITHUB_REF_NAME"
+          echo "TAG=v$(jq -r .version release/apk.json)" >> "$GITHUB_ENV"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" AntiLate.apk --verify-tag --latest --title "AntiLate ${GITHUB_REF_NAME#v}" --notes-file release/notes.md
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "$TAG" = "$GITHUB_REF_NAME"
+            gh release create "$TAG" AntiLate.apk --verify-tag --latest --title "AntiLate ${TAG#v}" --notes-file release/notes.md
+          elif gh release view "$TAG" > /dev/null; then
+            gh release upload "$TAG" AntiLate.apk --clobber
+            gh release edit "$TAG" --notes-file release/notes.md
+          else
+            echo "$TAG is not released yet: push the tag to publish it."
+          fi
