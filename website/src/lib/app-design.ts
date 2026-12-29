@@ -32,7 +32,7 @@ export function previewDesign(dark: boolean) {
       '--preview-nav-border': colors.navBorder, '--preview-divider': colors.divider,
       '--preview-canvas': colors.canvas, '--preview-action': colors.action,
       '--preview-outline': colors.outline, '--preview-placeholder': colors.placeholder,
-      '--preview-wine': colors.wineDark,
+      '--preview-wine': colors.wineDark, '--preview-sheet': colors.sheet,
       '--preview-on-action': colors.onAction, '--preview-action-muted': colors.onActionMuted,
       '--preview-feature': colors.feature, '--preview-on-feature': colors.onFeature,
       '--preview-feature-muted': colors.featureMuted, '--preview-feature-divider': colors.featureDivider,

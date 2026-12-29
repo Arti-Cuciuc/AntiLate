@@ -77,6 +77,18 @@
 .preview-input-comment { height: 76px; padding-top: 14px; align-items: flex-start; }
 .preview-form-times { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
 .preview-input > span + span { color: var(--preview-muted); }
+.preview-number { display: flex; align-items: center; border-radius: 3px; }
+.preview-number.fresh { background: color-mix(in srgb, var(--preview-wine) 25%, transparent); }
+.preview-number.active::after { content: ''; width: 2px; height: 22px; border-radius: 1px; background: var(--preview-wine); animation: preview-caret 1.06s steps(1) infinite; }
+@keyframes preview-caret { 55% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .preview-number.active::after { animation: none; } }
+/* The keypad reaches the bottom edge of the phone, under the home bar. */
+.preview-form-page:has(.preview-keypad) { bottom: 0; }
+.preview-keypad { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 12px var(--preview-gutter) 34px; border-radius: 24px 24px 0 0; background: var(--preview-sheet); display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; animation: screen-in 260ms var(--motion-ease); }
+.preview-keypad button { height: 52px; border-radius: 18px; background: var(--preview-canvas); display: grid; place-items: center; }
+.preview-keypad button:active { opacity: .84; transform: scale(.982); }
+.preview-keypad .quiet { background: none; }
+.preview-keypad .primary { background: var(--preview-action); color: var(--preview-on-action); }
 .preview-choice-frame { border: 2.5px solid var(--preview-outline); border-radius: 20px; background: var(--preview-canvas); padding: 12px; display: flex; }
 .preview-date-choices { gap: 7px; }
 .preview-date-choices > span { height: 36px; flex: 1; border: 1.5px solid var(--preview-divider); border-radius: 13px; display: grid; place-items: center; white-space: nowrap; }
@@ -117,6 +129,7 @@
 .app-inline :is(.preview-page-header, .preview-buffer-text, .preview-calendar-range, .preview-management-footer, .preview-add-static) { display: none; }
 .app-inline :is(.preview-form-fields, .preview-buffer-options, .preview-backup-card, .preview-management-list) { margin-top: 0; }
 .app-inline .preview-form-fields > .preview-form-field { display: none; }
+.app-inline .preview-keypad { position: static; margin-top: 12px; padding: 12px; border-radius: 24px; }
 .app-inline .preview-template-card:nth-child(2) { display: none; }
 .app-inline .preview-calendar-hour:first-child span { top: 0; }
 .preview-alarm-actions .primary { border-color: var(--preview-action); background: var(--preview-action); color: var(--preview-on-action); }

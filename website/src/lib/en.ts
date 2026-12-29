@@ -178,4 +178,8 @@ export const en = {
   "Приложение посчитает это само и вовремя подаст сигнал.": "The app works this out by itself and alerts you in time.",
   "Сейчас {time}.": "It’s {time}.",
   "Ещё не поздно.": "You’re not late yet.",
+  "Далее": "Next",
+  "Готово": "Done",
+  "Стереть": "Delete",
+  "Цифровая клавиатура": "Number keypad",
 } as const;
