@@ -3,6 +3,7 @@ import type { PlannedEvent } from '../types/event';
 import type { MeetingTemplate } from '../types/template';
 import { getEventArrivalTimestamp, getEventDepartureTimestamp, getEventPreparationTimestamp, isFutureEvent } from './events';
 import { parseTime } from './time';
+import { t } from '../i18n/translate';
 
 export function routeStatus(event: DisplayEvent, now: number, leftAt?: number) {
   const prep = getEventPreparationTimestamp(event);
@@ -14,20 +15,20 @@ export function routeStatus(event: DisplayEvent, now: number, leftAt?: number) {
     const spare = Math.floor(arrival / 60000) - Math.floor(eta / 60000);
     return {
       stage: 2, prep, exit: leftAt, arrival: eta,
-      label: spare < 0 ? `В пути · опоздание ${-spare} мин` : spare ? `В пути · запас ${spare} мин` : 'В пути · вовремя',
+      label: spare < 0 ? t('В пути · опоздание {spare} мин', { spare: -spare }) : spare ? t('В пути · запас {spare} мин', { spare }) : t('В пути · вовремя'),
       color: spare < 0 ? '#EF4444' : '#22C55E',
     };
   }
   const stage = now < prep ? 0 : now < exit ? 1 : 2;
   const seconds = Math.max(1, Math.ceil(([prep, exit, arrival][stage] - now) / 1000));
   const minutes = Math.ceil(seconds / 60);
-  const duration = seconds < 60 ? `${seconds} сек`
-    : minutes < 60 ? `${minutes} мин`
-    : minutes < 1440 ? `${Math.floor(minutes / 60)} ч ${minutes % 60} мин`
-    : `${Math.floor(minutes / 1440)} д ${Math.floor(minutes / 60) % 24} ч`;
+  const duration = seconds < 60 ? t('{seconds} сек', { seconds })
+    : minutes < 60 ? t('{minutes} мин', { minutes })
+    : minutes < 1440 ? t('{hours} ч {minutes} мин', { hours: Math.floor(minutes / 60), minutes: minutes % 60 })
+    : t('{days} д {hours} ч', { days: Math.floor(minutes / 1440), hours: Math.floor(minutes / 60) % 24 });
   return {
     stage, prep, exit, arrival,
-    label: stage === 2 ? 'Пора выходить' : `${duration} до ${stage ? 'выхода' : 'сборов'}`,
+    label: stage === 2 ? t('Пора выходить') : t(stage ? '{time} до выхода' : '{time} до сборов', { time: duration }),
     color: ['#22C55E', '#FACC15', '#EF4444'][stage],
   };
 }
@@ -39,6 +40,8 @@ export function widgetSchedule(
   templates: MeetingTemplate[],
   now = new Date(),
   buffer = 0,
+  // Set only when chosen in the app; otherwise the widget follows the phone.
+  language?: string,
 ) {
   const moves = (calendarMoves: MeetingTemplate['calendarMoves']) =>
     buffer && calendarMoves
@@ -46,6 +49,7 @@ export function widgetSchedule(
           move.travelMinutes ? { ...move, travelMinutes: move.travelMinutes + buffer } : move]))
       : calendarMoves;
   return JSON.stringify({
+    language,
     events: events.filter(e => e.kind !== 'reminder' && isFutureEvent(e, now))
       .map(({place, eventDate, arrivalTime, travelMinutes, preparationMinutes}) =>
         ({place, eventDate, arrivalTime, travelMinutes: travelMinutes + buffer, preparationMinutes})),

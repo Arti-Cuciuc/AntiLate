@@ -7,8 +7,9 @@ import { withBuffer } from './buffer';
 import { addDays, toLocalDateId } from './date';
 import { getEventDepartureTimestamp } from './events';
 import { formatMinutes, parseTime } from './time';
+import { t } from '../i18n/translate';
 
-export const TEMPLATE_WEEKDAY_SHORT_LABELS: Record<TemplateWeekday, string> = {
+const TEMPLATE_WEEKDAY_SHORT_LABELS = {
   1: 'Пн',
   2: 'Вт',
   3: 'Ср',
@@ -16,9 +17,9 @@ export const TEMPLATE_WEEKDAY_SHORT_LABELS: Record<TemplateWeekday, string> = {
   5: 'Пт',
   6: 'Сб',
   7: 'Вс',
-};
+} as const satisfies Record<TemplateWeekday, string>;
 
-export const TEMPLATE_WEEKDAY_FULL_LABELS: Record<TemplateWeekday, string> = {
+const TEMPLATE_WEEKDAY_FULL_LABELS = {
   1: 'Понедельник',
   2: 'Вторник',
   3: 'Среда',
@@ -26,7 +27,15 @@ export const TEMPLATE_WEEKDAY_FULL_LABELS: Record<TemplateWeekday, string> = {
   5: 'Пятница',
   6: 'Суббота',
   7: 'Воскресенье',
-};
+} as const satisfies Record<TemplateWeekday, string>;
+
+export function getWeekdayShort(weekday: TemplateWeekday) {
+  return t(TEMPLATE_WEEKDAY_SHORT_LABELS[weekday]);
+}
+
+export function getWeekdayFull(weekday: TemplateWeekday) {
+  return t(TEMPLATE_WEEKDAY_FULL_LABELS[weekday]);
+}
 
 export const TEMPLATE_WEEKDAYS: TemplateWeekday[] = [1, 2, 3, 4, 5, 6, 7];
 const WORKDAYS: TemplateWeekday[] = [1, 2, 3, 4, 5];
@@ -71,15 +80,15 @@ export function getRecurringWeekdaysLabel(
   const normalizedWeekdays = getNormalizedWeekdays(weekdays);
 
   if (hasExactWeekdays(normalizedWeekdays, WORKDAYS)) {
-    return 'Пн–Пт';
+    return t('Пн–Пт');
   }
 
   if (hasExactWeekdays(normalizedWeekdays, WEEKEND)) {
-    return 'Сб–Вс';
+    return t('Сб–Вс');
   }
 
   return normalizedWeekdays
-    .map((weekday) => TEMPLATE_WEEKDAY_SHORT_LABELS[weekday])
+    .map(getWeekdayShort)
     .join(', ');
 }
 

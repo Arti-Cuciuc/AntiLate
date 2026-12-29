@@ -51,6 +51,8 @@ export type NotificationStorageState = {
   activeAlarm: AlarmPayload | null;
   soundEnabled: boolean;
   bufferMinutes: number;
+  // Language of the texts inside the scheduled notifications.
+  language?: string;
 };
 
 export type NotificationCapabilities = {

@@ -34,9 +34,11 @@ import {
 } from '../utils/calendar';
 import { addDays, formatResolvedDate, toLocalDateId } from '../utils/date';
 import {
-  TEMPLATE_WEEKDAY_SHORT_LABELS,
+  getWeekdayShort,
   TEMPLATE_WEEKDAYS,
 } from '../utils/templates';
+import { formatDayRange } from '../i18n/dates';
+import { t } from '../i18n/translate';
 
 function CalendarArrow({ direction }: { direction: 'back' | 'left' | 'right' }) {
   const { colors } = useTheme();
@@ -102,13 +104,10 @@ export function CalendarScreen({
   } | null>(null);
   const days = calendarDays(selected, events, templates, notes, now, span);
   const [first, last] = [days[0].date, days[span - 1].date];
-  const sameMonth = first.getMonth() === last.getMonth();
   const range =
     span === 1
       ? formatResolvedDate(first)
-      : (sameMonth ? first.getDate() : formatResolvedDate(first)) +
-        (sameMonth ? '–' : ' – ') +
-        formatResolvedDate(last);
+      : formatDayRange(first, last);
   const today = toLocalDateId(now);
   const [focus, setFocus] = useState<string>(() => toLocalDateId(selected));
   const selectedId = days.some((day) => day.id === focus)
@@ -136,10 +135,9 @@ export function CalendarScreen({
     transform: [{ translateX: -position.value * column }],
   }));
   function dayLabel(day: (typeof days)[number], inverted: boolean) {
-    const weekday =
-      TEMPLATE_WEEKDAY_SHORT_LABELS[
-        TEMPLATE_WEEKDAYS[(day.date.getDay() + 6) % 7]
-      ];
+    const weekday = getWeekdayShort(
+      TEMPLATE_WEEKDAYS[(day.date.getDay() + 6) % 7],
+    );
     return (
       <Text
         adjustsFontSizeToFit
@@ -201,20 +199,20 @@ export function CalendarScreen({
           adjustsFontSizeToFit
           className={APP_TEXT.large + ' flex-1 text-ink'}
         >
-          Календарь
+          {t('Календарь')}
         </Text>
         {!days.some((day) => day.id === today) && (
           <Button
             accessibilityRole="button"
-            accessibilityLabel="Вернуться к сегодня"
+            accessibilityLabel={t('Вернуться к сегодня')}
             className="h-[45px] items-center justify-center rounded-full bg-action px-4"
             onPress={() => jumpTo(now)}
           >
-            <Text className={APP_TEXT.mediumStrong + ' text-on-action'}>Сегодня</Text>
+            <Text className={APP_TEXT.mediumStrong + ' text-on-action'}>{t('Сегодня')}</Text>
           </Button>
         )}
         <Button
-          accessibilityLabel="Назад"
+          accessibilityLabel={t('Назад')}
           accessibilityRole="button"
           className="h-[45px] w-[45px] items-center justify-center rounded-full border-[2.5px] border-outline"
           onPress={onBack}
@@ -226,7 +224,7 @@ export function CalendarScreen({
         <Button
           className="h-11 w-[45px] items-center justify-center"
           accessibilityRole="button"
-          accessibilityLabel="На день назад"
+          accessibilityLabel={t('На день назад')}
           onPress={() => navigate(-1)}
         >
           <CalendarArrow direction="left" />
@@ -236,7 +234,7 @@ export function CalendarScreen({
           onPress={() => setPicking(true)}
           accessibilityRole="adjustable"
           accessibilityLabel={range}
-          accessibilityHint="Нажмите, чтобы выбрать дату. Сведите или разведите два пальца на сетке, чтобы изменить число дней"
+          accessibilityHint={t('Нажмите, чтобы выбрать дату. Сведите или разведите два пальца на сетке, чтобы изменить число дней')}
           accessibilityValue={{ min: 1, max: 7, now: span }}
           accessibilityActions={[{ name: 'activate' }, { name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={({ nativeEvent }) => {
@@ -256,7 +254,7 @@ export function CalendarScreen({
         <Button
           className="h-11 w-[45px] items-center justify-center"
           accessibilityRole="button"
-          accessibilityLabel="На день вперёд"
+          accessibilityLabel={t('На день вперёд')}
           onPress={() => navigate(1)}
         >
           <CalendarArrow direction="right" />

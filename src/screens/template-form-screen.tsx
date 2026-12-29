@@ -27,10 +27,11 @@ import type { MeetingTemplate, TemplateWeekday } from '../types/template';
 import { cn } from '../utils/cn';
 import {
   TEMPLATE_WEEKDAYS,
-  TEMPLATE_WEEKDAY_FULL_LABELS,
-  TEMPLATE_WEEKDAY_SHORT_LABELS,
+  getWeekdayFull,
+  getWeekdayShort,
 } from '../utils/templates';
 import { formatTimeInput, getTimeInputError, parseTime } from '../utils/time';
+import { t } from '../i18n/translate';
 
 export type TemplateFormDraft = Omit<MeetingTemplate, 'id' | 'createdAt'>;
 
@@ -143,10 +144,10 @@ export function TemplateFormScreen({
   const travelMinutes = Number(travelTime);
   const preparationMinutes = Number(preparationTime);
   const travelTimeError =
-    travelTime && !isValidDuration(travelMinutes) ? 'От 1 до 720 минут' : '';
+    travelTime && !isValidDuration(travelMinutes) ? t('От 1 до 720 минут') : '';
   const preparationTimeError =
     preparationTime && !isValidDuration(preparationMinutes)
-      ? 'От 1 до 720 минут'
+      ? t('От 1 до 720 минут')
       : '';
 
   const clearError = (field?: InvalidField) => {
@@ -235,17 +236,17 @@ export function TemplateFormScreen({
       setInvalidFields(nextInvalidFields);
 
       if (duplicateName) {
-        setError('Шаблон с таким названием уже существует.');
+        setError(t('Шаблон с таким названием уже существует.'));
       } else if (!normalizedName) {
-        setError('Укажите название шаблона.');
+        setError(t('Укажите название шаблона.'));
       } else if (!normalizedPlace) {
-        setError('Укажите место встречи.');
+        setError(t('Укажите место встречи.'));
       } else if (isRecurring && parsedArrivalTime === null) {
-        setError('Для расписания укажите время в формате ЧЧ:ММ.');
+        setError(t('Для расписания укажите время в формате ЧЧ:ММ.'));
       } else if (isRecurring && weekdays.length === 0) {
-        setError('Выберите хотя бы один день повторения.');
+        setError(t('Выберите хотя бы один день повторения.'));
       } else {
-        setError('Проверьте выделенные поля.');
+        setError(t('Проверьте выделенные поля.'));
       }
       return;
     }
@@ -302,10 +303,10 @@ export function TemplateFormScreen({
                 className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}
                 style={{ includeFontPadding: false }}
               >
-                {mode === 'edit' ? 'Редактирование' : 'Новый шаблон'}
+                {mode === 'edit' ? t('Редактирование') : t('Новый шаблон')}
               </Text>
               <Pressable
-                accessibilityLabel="Вернуться к шаблонам"
+                accessibilityLabel={t('Вернуться к шаблонам')}
                 accessibilityRole="button"
                 className="h-[45px] w-[45px] items-center justify-center rounded-[22.5px] border-[2.5px] border-outline"
                 onPress={onBack}
@@ -321,9 +322,9 @@ export function TemplateFormScreen({
 
             <View className={cn('mt-6 gap-[17px]', isCompact && 'mt-4 gap-3')}>
               <View className="gap-[7px]">
-                <Text className={labelClassName}>НАЗВАНИЕ ШАБЛОНА</Text>
+                <Text className={labelClassName}>{t('НАЗВАНИЕ ШАБЛОНА')}</Text>
                 <TextInput
-                  accessibilityLabel="Название шаблона"
+                  accessibilityLabel={t('Название шаблона')}
                   autoCapitalize="sentences"
                   className={cn(inputFrameClassName, APP_TEXT.medium)}
                   maxLength={32}
@@ -331,7 +332,7 @@ export function TemplateFormScreen({
                     setName(value);
                     clearError('name');
                   }}
-                  placeholder="Например, Университет"
+                  placeholder={t('Например, Университет')}
                   placeholderTextColor={colors.placeholder}
                   returnKeyType="next"
                   selectionColor={colors.wine}
@@ -345,9 +346,9 @@ export function TemplateFormScreen({
               </View>
 
               <View className="gap-[7px]">
-                <Text className={labelClassName}>МЕСТО</Text>
+                <Text className={labelClassName}>{t('МЕСТО')}</Text>
                 <TextInput
-                  accessibilityLabel="Место встречи"
+                  accessibilityLabel={t('Место встречи')}
                   autoCapitalize="sentences"
                   className={cn(inputFrameClassName, APP_TEXT.medium)}
                   maxLength={80}
@@ -355,7 +356,7 @@ export function TemplateFormScreen({
                     setPlace(value);
                     clearError('place');
                   }}
-                  placeholder="Например, Политех"
+                  placeholder={t('Например, Политех')}
                   placeholderTextColor={colors.placeholder}
                   returnKeyType="next"
                   selectionColor={colors.wine}
@@ -369,9 +370,9 @@ export function TemplateFormScreen({
               </View>
 
               <View className="gap-[7px]">
-                <Text className={labelClassName}>КОММЕНТАРИЙ</Text>
+                <Text className={labelClassName}>{t('КОММЕНТАРИЙ')}</Text>
                 <TextInput
-                  accessibilityLabel="Комментарий шаблона"
+                  accessibilityLabel={t('Комментарий шаблона')}
                   className={cn(
                     inputFrameClassName,
                     APP_TEXT.medium,
@@ -381,7 +382,7 @@ export function TemplateFormScreen({
                   maxLength={140}
                   multiline
                   onChangeText={setDetail}
-                  placeholder="Например, первая пара"
+                  placeholder={t('Например, первая пара')}
                   placeholderTextColor={colors.placeholder}
                   selectionColor={colors.wine}
                   style={{ textAlignVertical: 'top' }}
@@ -391,9 +392,9 @@ export function TemplateFormScreen({
 
               <View className="flex-row gap-2">
                 <View className="flex-1 gap-[7px]">
-                  <Text className={labelClassName}>БЫТЬ К</Text>
+                  <Text className={labelClassName}>{t('БЫТЬ К')}</Text>
                   <TextInput
-                    accessibilityLabel="Время встречи"
+                    accessibilityLabel={t('Время встречи')}
                     className={cn(
                       inputFrameClassName,
                       APP_TEXT.large,
@@ -419,10 +420,12 @@ export function TemplateFormScreen({
                 </View>
 
                 <View className="flex-1 gap-[7px]">
-                  <Text className={labelClassName}>В ДОРОГЕ</Text>
+                  <Text adjustsFontSizeToFit numberOfLines={1} className={labelClassName}>
+                        {t('В ДОРОГЕ')}
+                      </Text>
                   <View className="relative">
                     <TextInput
-                      accessibilityLabel="Время в дороге в минутах"
+                      accessibilityLabel={t('Время в дороге в минутах')}
                       className={cn(
                         inputFrameClassName,
                         APP_TEXT.large,
@@ -451,16 +454,18 @@ export function TemplateFormScreen({
                         'absolute right-3 top-5 text-muted',
                       )}
                     >
-                      мин
+                      {t('мин')}
                     </Text>
                   </View>
                 </View>
 
                 <View className="flex-1 gap-[7px]">
-                  <Text className={labelClassName}>НА СБОРЫ</Text>
+                  <Text adjustsFontSizeToFit numberOfLines={1} className={labelClassName}>
+                        {t('НА СБОРЫ')}
+                      </Text>
                   <View className="relative">
                     <TextInput
-                      accessibilityLabel="Время на сборы в минутах"
+                      accessibilityLabel={t('Время на сборы в минутах')}
                       className={cn(
                         inputFrameClassName,
                         APP_TEXT.large,
@@ -490,7 +495,7 @@ export function TemplateFormScreen({
                         'absolute right-3 top-5 text-muted',
                       )}
                     >
-                      мин
+                      {t('мин')}
                     </Text>
                   </View>
                 </View>
@@ -505,7 +510,7 @@ export function TemplateFormScreen({
                 </Text>
               ) : !isRecurring && !arrivalTime ? (
                 <Text className={cn(APP_TEXT.small, '-mt-1 text-muted')}>
-                  Время можно выбрать при создании встречи
+                  {t('Время можно выбрать при создании встречи')}
                 </Text>
               ) : null}
 
@@ -526,7 +531,7 @@ export function TemplateFormScreen({
                   }}
                 >
                   <Pressable
-                    accessibilityLabel="Повторять шаблон по расписанию"
+                    accessibilityLabel={t('Повторять шаблон по расписанию')}
                     accessibilityRole="switch"
                     accessibilityState={{ checked: isRecurring }}
                     className="min-h-9 flex-row items-center justify-between gap-4"
@@ -534,11 +539,11 @@ export function TemplateFormScreen({
                   >
                     <View className="flex-1">
                       <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                        Повторять по расписанию
+                        {t('Повторять по расписанию')}
                       </Text>
                       {!isRecurring && weekdays.length > 0 && (
                         <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                          Расписание на паузе
+                          {t('Расписание на паузе')}
                         </Text>
                       )}
                     </View>
@@ -554,7 +559,7 @@ export function TemplateFormScreen({
                           return (
                             <Pressable
                               accessibilityLabel={
-                                TEMPLATE_WEEKDAY_FULL_LABELS[weekday]
+                                getWeekdayFull(weekday)
                               }
                               accessibilityRole="button"
                               accessibilityState={{ selected: isSelected }}
@@ -582,7 +587,7 @@ export function TemplateFormScreen({
                                     : colors.ink,
                                 }}
                               >
-                                {TEMPLATE_WEEKDAY_SHORT_LABELS[weekday]}
+                                {getWeekdayShort(weekday)}
                               </Text>
                             </Pressable>
                           );
@@ -610,10 +615,10 @@ export function TemplateFormScreen({
                   >
                     <View className="flex-1">
                       <Text className={FORM_LABEL_TEXT + ' text-ink'}>
-                        ИСКЛЮЧЕНИЯ
+                        {t('ИСКЛЮЧЕНИЯ')}
                       </Text>
                       <Text className={APP_TEXT.small + ' mt-1 text-muted'}>
-                        Изменить время или пропустить отдельные встречи
+                        {t('Изменить время или пропустить отдельные встречи')}
                       </Text>
                     </View>
                     <Text className={APP_TEXT.large + ' text-ink'}>
@@ -655,7 +660,7 @@ export function TemplateFormScreen({
                         />
                       ) : (
                         <Text className={APP_TEXT.medium + ' text-muted'}>
-                          Сначала укажите время, дорогу, сборы и дни повторения.
+                          {t('Сначала укажите время, дорогу, сборы и дни повторения.')}
                         </Text>
                       ))}
                   </View>
@@ -674,26 +679,26 @@ export function TemplateFormScreen({
             <View className="mt-auto pt-7">
               <Pressable
                 accessibilityLabel={
-                  mode === 'edit' ? 'Сохранить шаблон' : 'Добавить шаблон'
+                  mode === 'edit' ? t('Сохранить шаблон') : t('Добавить шаблон')
                 }
                 accessibilityRole="button"
                 className="h-[58px] items-center justify-center rounded-[20px] bg-action"
                 onPress={handleSave}
               >
                 <Text className={cn(FORM_LABEL_TEXT, 'text-on-action')}>
-                  {mode === 'edit' ? 'Сохранить' : 'Добавить'}
+                  {mode === 'edit' ? t('Сохранить') : t('Добавить')}
                 </Text>
               </Pressable>
 
               {mode === 'edit' && onDelete ? (
                 <Pressable
-                  accessibilityLabel="Удалить шаблон"
+                  accessibilityLabel={t('Удалить шаблон')}
                   accessibilityRole="button"
                   className="mt-3 h-14 items-center justify-center rounded-[20px] border-2 border-wine-dark active:bg-[rgba(157,23,77,0.08)]"
                   onPress={handleDeletePress}
                 >
                   <Text className={cn(FORM_LABEL_TEXT, 'text-wine-dark')}>
-                    Удалить шаблон
+                    {t('Удалить шаблон')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -704,8 +709,8 @@ export function TemplateFormScreen({
       <DeleteConfirmationModal
         description={
           isRecurring
-            ? 'Шаблон и его встреча из расписания исчезнут. Это действие нельзя отменить.'
-            : 'Шаблон больше нельзя будет использовать при создании встречи.'
+            ? t('Шаблон и его встреча из расписания исчезнут. Это действие нельзя отменить.')
+            : t('Шаблон больше нельзя будет использовать при создании встречи.')
         }
         onCancel={() => setIsDeleteConfirmationVisible(false)}
         onConfirm={() => {

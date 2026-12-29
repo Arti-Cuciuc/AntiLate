@@ -11,6 +11,7 @@ import { APP_TEXT } from '../constants/typography';
 import { useAppReducedMotion } from './motion/motion-provider';
 import { MotionPressable } from './motion/motion-pressable';
 import { useTheme } from './theme-provider';
+import { t } from '../i18n/translate';
 
 const options = [
   { value: 'meeting', label: 'Встреча' },
@@ -77,7 +78,7 @@ export function EntryKindSwitch({
                 className={APP_TEXT.mediumStrong}
                 style={{ color: selected && segmentWidth > 0 ? colors.onAction : colors.ink }}
               >
-                {option.label}
+                {t(option.label)}
               </Text>
             </MotionPressable>
           );

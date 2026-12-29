@@ -1,6 +1,7 @@
-import { ScrollView, Text } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { APP_TEXT } from '../constants/typography';
+import { t } from '../i18n/translate';
 import type { PlaceSuggestion } from '../utils/place-suggestions';
 import { MotionPressable } from './motion/motion-pressable';
 
@@ -9,31 +10,39 @@ type Props = {
   onSelect: (place: PlaceSuggestion) => void;
 };
 
+const COLUMNS = [0, 1, 2];
+
+/** Up to three habits in the same three columns as the time fields of the form. */
 export function PlaceSuggestions({ places, onSelect }: Props) {
   if (!places.length) return null;
   return (
-    <ScrollView
-      horizontal
-      keyboardShouldPersistTaps="handled"
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 6, paddingRight: 2 }}
-    >
-      {places.map((item) => (
-        <MotionPressable
-          key={item.key}
-          accessibilityRole="button"
-          accessibilityLabel={`${item.place}, в дороге ${item.travelMinutes} минут, на сборы ${item.preparationMinutes} минут`}
-          className="min-h-[44px] max-w-[220px] justify-center rounded-[16px] border-[1.5px] border-divider bg-canvas px-3 py-1"
-          onPress={() => onSelect(item)}
-        >
-          <Text className={APP_TEXT.mediumStrong + ' text-ink'} numberOfLines={1}>
-            {item.place}
-          </Text>
-          <Text className={APP_TEXT.small + ' text-muted'} numberOfLines={1}>
-            Дорога {item.travelMinutes} · Сборы {item.preparationMinutes}
-          </Text>
-        </MotionPressable>
-      ))}
-    </ScrollView>
+    <View className="mt-px flex-row gap-2">
+      {COLUMNS.map((column) => {
+        const item = places[column];
+        // An empty column keeps one or two suggestions the same size as three.
+        if (!item) return <View key={column} className="flex-1" />;
+        return (
+          <View key={item.key} className="flex-1">
+            <MotionPressable
+              accessibilityRole="button"
+              accessibilityLabel={t('{place}, в дороге {travel} минут, на сборы {prep} минут', {
+                place: item.place,
+                travel: item.travelMinutes,
+                prep: item.preparationMinutes,
+              })}
+              className="h-[52px] justify-center rounded-[18px] border-[1.5px] border-divider bg-canvas px-3"
+              onPress={() => onSelect(item)}
+            >
+              <Text className={APP_TEXT.mediumStrong + ' text-ink'} numberOfLines={1}>
+                {item.place}
+              </Text>
+              <Text className={APP_TEXT.small + ' mt-0.5 text-muted'} numberOfLines={1}>
+                {t('Дорога {travel} мин', { travel: item.travelMinutes })}
+              </Text>
+            </MotionPressable>
+          </View>
+        );
+      })}
+    </View>
   );
 }

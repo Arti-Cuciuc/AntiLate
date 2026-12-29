@@ -45,6 +45,8 @@ import { withBuffer } from '../utils/buffer';
 import { getDeparture } from '../utils/departures';
 import { getUpcomingDepartures } from '../utils/templates';
 import { getNotifeePackage, hasNotificationRuntime } from './notifee-runtime';
+import { getLanguage, t } from '../i18n/translate';
+import { ensureLanguage } from '../storage/language-storage';
 
 export const SILENT_ALARM_CHANNEL_ID = 'antilate_alarms_silent_v2';
 export const SOUND_ALARM_CHANNEL_ID = 'antilate_alarms_sound_v2';
@@ -76,37 +78,41 @@ function formatRemainingMinutes(milliseconds: number) {
 
 function getAlarmCopy(payload: AlarmPayload) {
   if (payload.stage === 'reminder') {
-    return { title: payload.place, body: payload.detail ?? 'Напоминание AntiLate' };
+    return { title: payload.place, body: payload.detail ?? t('Напоминание AntiLate') };
   }
 
   if (payload.stage === 'departure') {
     return {
-      title: 'Пора выходить',
-      body: `${payload.place} · встреча в ${payload.arrivalTime}`,
+      title: t('Пора выходить'),
+      body: t('{place} · встреча в {arrivalTime}', { place: payload.place, arrivalTime: payload.arrivalTime }),
     };
   }
 
   if (payload.stage === 'midpoint') {
     return {
-      title: 'Сборы продолжаются',
-      body: `До выхода ${formatRemainingMinutes(
-        payload.departureTimestamp - payload.midpointTimestamp,
-      )} мин · ${payload.place}`,
+      title: t('Сборы продолжаются'),
+      body: t('До выхода {minutes} мин · {place}', {
+        minutes: formatRemainingMinutes(
+          payload.departureTimestamp - payload.midpointTimestamp,
+        ),
+        place: payload.place,
+      }),
     };
   }
 
   if (payload.stage === 'test') {
     return {
-      title: 'Тест AntiLate',
-      body: 'Полноэкранное напоминание и вибрация работают',
+      title: t('Тест AntiLate'),
+      body: t('Полноэкранное напоминание и вибрация работают'),
     };
   }
 
   return {
-    title: 'Пора собираться',
-    body: `${payload.place} · выход в ${formatClock(
-      payload.departureTimestamp,
-    )}`,
+    title: t('Пора собираться'),
+    body: t('{place} · выход в {time}', {
+      place: payload.place,
+      time: formatClock(payload.departureTimestamp),
+    }),
   };
 }
 
@@ -120,7 +126,7 @@ function getAlarmActions(payload: AlarmPayload) {
   if (payload.stage === 'departure') {
     return [
       {
-        title: 'Я вышел',
+        title: t('Я вышел'),
         pressAction: { id: NOTIFICATION_ACTION_IDS.left },
       },
     ];
@@ -129,11 +135,11 @@ function getAlarmActions(payload: AlarmPayload) {
   if (payload.stage === 'preparation') {
     return [
       {
-        title: 'ОК',
+        title: t('ОК'),
         pressAction: { id: NOTIFICATION_ACTION_IDS.acknowledge },
       },
       {
-        title: 'Напомнить чуть позже',
+        title: t('Напомнить чуть позже'),
         pressAction: { id: NOTIFICATION_ACTION_IDS.snooze },
       },
     ];
@@ -141,7 +147,7 @@ function getAlarmActions(payload: AlarmPayload) {
 
   return [
     {
-      title: payload.stage === 'reminder' ? 'Готово' : 'ОК',
+      title: payload.stage === 'reminder' ? t('Готово') : t('ОК'),
       pressAction: { id: NOTIFICATION_ACTION_IDS.acknowledge },
     },
   ];
@@ -194,12 +200,13 @@ export async function ensureAlarmChannels() {
   if (!notifeePackage) {
     return null;
   }
+  await ensureLanguage();
 
   return Promise.all([
     notifeePackage.default.createChannel({
       id: SILENT_ALARM_CHANNEL_ID,
-      name: 'Важные напоминания AntiLate',
-      description: 'Сборы и время выхода без звука',
+      name: t('Важные напоминания AntiLate'),
+      description: t('Сборы и время выхода без звука'),
       importance: notifeePackage.AndroidImportance.HIGH,
       bypassDnd: false,
       vibration: true,
@@ -210,8 +217,8 @@ export async function ensureAlarmChannels() {
     }),
     notifeePackage.default.createChannel({
       id: SOUND_ALARM_CHANNEL_ID,
-      name: 'Важные напоминания AntiLate со звуком',
-      description: 'Сборы и время выхода с коротким звуком',
+      name: t('Важные напоминания AntiLate со звуком'),
+      description: t('Сборы и время выхода с коротким звуком'),
       importance: notifeePackage.AndroidImportance.HIGH,
       sound: 'default',
       bypassDnd: false,
@@ -321,6 +328,7 @@ async function scheduleAlarmPayload(
   timestamp = getAlarmTriggerTimestamp(payload),
   soundEnabled = false,
 ) {
+  await ensureLanguage();
   const notifeePackage = getNotifeePackage();
   const notification = createNotification(payload, soundEnabled);
 
@@ -489,16 +497,16 @@ async function synchronizeMeetingNotifications(
 
   // Change only still-pending triggers. Rebuilding the whole plan would replay
   // acknowledged preparation alarms and discard a user's midpoint reminder.
+  // Waiting signals also carry their text, so a new language replaces it the same way.
+  const language = getLanguage();
   const notifeePackage = getNotifeePackage();
-  if (notifeePackage && Object.values(storedState.plans).some(plan => plan.channelId !== channelId)) {
+  if (notifeePackage && (storedState.language !== language ||
+    Object.values(storedState.plans).some(plan => plan.channelId !== channelId))) {
     const pending = await notifeePackage.default.getTriggerNotifications();
     for (const { notification, trigger } of pending) {
-      if (parseAlarmPayload(notification.data)) {
-        await notifeePackage.default.createTriggerNotification({
-          ...notification,
-          android: { ...notification.android, channelId },
-        }, trigger);
-      }
+      const payload = parseAlarmPayload(notification.data);
+      const updated = payload && createNotification(payload, soundEnabled);
+      if (updated) await notifeePackage.default.createTriggerNotification(updated, trigger);
     }
     for (const plan of Object.values(storedState.plans)) plan.channelId = channelId;
   }
@@ -585,7 +593,7 @@ async function synchronizeMeetingNotifications(
     );
   }
 
-  await updateNotificationState((state) => ({ ...state, plans: nextPlans }));
+  await updateNotificationState((state) => ({ ...state, plans: nextPlans, language }));
   needsRearm = false;
   return capabilities;
 }

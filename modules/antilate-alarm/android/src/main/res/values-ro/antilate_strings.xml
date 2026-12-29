@@ -1,0 +1,9 @@
+<resources>
+    <string name="antilate_widget_label">AntiLate · Traseu</string>
+    <string name="antilate_tile_label">Memento nou</string>
+    <string name="antilate_route_open">Deschide AntiLate</string>
+    <string name="antilate_route_empty">Nicio întâlnire planificată</string>
+    <string name="antilate_route_prep">Pregătire</string>
+    <string name="antilate_route_exit">Plecare</string>
+    <string name="antilate_route_arrival">Sosire</string>
+</resources>

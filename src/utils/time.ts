@@ -1,3 +1,4 @@
+import { t } from '../i18n/translate';
 export function parseTime(value: string) {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
 
@@ -44,15 +45,15 @@ export function getTimeInputError(value: string) {
   const minutes = match[2];
 
   if (hours > 23) {
-    return 'Часы должны быть от 00 до 23.';
+    return t('Часы должны быть от 00 до 23.');
   }
 
   if (minutes.length > 0 && Number(minutes[0]) > 5) {
-    return 'Минуты должны быть от 00 до 59.';
+    return t('Минуты должны быть от 00 до 59.');
   }
 
   if (minutes.length === 2 && Number(minutes) > 59) {
-    return 'Минуты должны быть от 00 до 59.';
+    return t('Минуты должны быть от 00 до 59.');
   }
 
   return null;

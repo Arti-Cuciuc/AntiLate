@@ -1,0 +1,9 @@
+<resources>
+    <string name="antilate_widget_label">AntiLate · Ruta</string>
+    <string name="antilate_tile_label">Nuevo recordatorio</string>
+    <string name="antilate_route_open">Abre AntiLate</string>
+    <string name="antilate_route_empty">No hay citas previstas</string>
+    <string name="antilate_route_prep">Preparación</string>
+    <string name="antilate_route_exit">Salida</string>
+    <string name="antilate_route_arrival">Llegada</string>
+</resources>

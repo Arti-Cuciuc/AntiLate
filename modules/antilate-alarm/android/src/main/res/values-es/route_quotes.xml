@@ -1,0 +1,24 @@
+<resources>
+    <string-array name="route_quotes">
+        <item>El tiempo también tiene días libres.</item>
+        <item>La pausa también es parte del ritmo.</item>
+        <item>Puedes quedarte esta hora para ti.</item>
+        <item>La vida también pasa entre citas.</item>
+        <item>Hay tiempo para terminar el café.</item>
+        <item>Un buen día no tiene que estar lleno.</item>
+        <item>Hoy puedes ir por el camino largo.</item>
+        <item>El silencio tiene su propio ritmo.</item>
+        <item>A veces llegar a tiempo es ir sin prisa.</item>
+        <item>Deja un poco de sitio al azar.</item>
+        <item>No hace falta llenar cada hora.</item>
+        <item>Los mejores paseos no tienen destino.</item>
+        <item>Los planes esperan. Mira el cielo.</item>
+        <item>Hay un minuto para ver algo bueno.</item>
+        <item>El tiempo libre ya es tuyo.</item>
+        <item>La mañana no tiene que ser una carrera.</item>
+        <item>A veces vale la pena salirse de la ruta.</item>
+        <item>El tiempo con los tuyos también es para ti.</item>
+        <item>Qué bien no llegar tarde a nada.</item>
+        <item>Deja hoy un hueco para la sorpresa.</item>
+    </string-array>
+</resources>

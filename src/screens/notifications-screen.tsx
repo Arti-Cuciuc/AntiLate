@@ -7,6 +7,7 @@ import { MotionToggle } from '../components/motion/motion-toggle';
 import { APP_TEXT } from '../constants/typography';
 import type { NotificationCapabilities } from '../types/notification';
 import { cn } from '../utils/cn';
+import { t } from '../i18n/translate';
 
 type NotificationsScreenProps = {
   capabilities: NotificationCapabilities;
@@ -102,8 +103,8 @@ export function NotificationsScreen({
     const didSchedule = await onTest();
     setTestMessage(
       didSchedule
-        ? 'Тест сработает через 3 секунды'
-        : 'Сначала включите обязательные разрешения',
+        ? t('Тест сработает через 3 секунды')
+        : t('Сначала включите обязательные разрешения'),
     );
   };
 
@@ -119,10 +120,10 @@ export function NotificationsScreen({
         <View className="w-full max-w-[596px] self-center px-[18px]">
           <View className="h-[45px] flex-row items-center justify-between">
             <Text className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}>
-              Уведомления
+              {t('Уведомления')}
             </Text>
             <Pressable
-              accessibilityLabel="Вернуться в настройки"
+              accessibilityLabel={t('Вернуться в настройки')}
               accessibilityRole="button"
               className="h-[45px] w-[45px] items-center justify-center rounded-[22.5px] border-[2.5px] border-outline"
               onPress={onBack}
@@ -139,53 +140,52 @@ export function NotificationsScreen({
           {!capabilities.supported ? (
             <View className="mt-7 rounded-[24px] border-[2.5px] border-outline bg-canvas p-[18px]">
               <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                Нужна development-сборка
+                {t('Напоминания недоступны')}
               </Text>
               <Text className={cn(APP_TEXT.small, 'mt-2 text-muted')}>
-                Полноэкранные alarm-уведомления недоступны в Expo Go. Они
-                заработают в специальном APK AntiLate.
+                {t('Эта сборка не умеет показывать сигналы. Установите обычную версию AntiLate.')}
               </Text>
             </View>
           ) : (
             <>
               <View className="mt-7 overflow-hidden rounded-[24px] border-[2.5px] border-outline bg-canvas">
                 <PermissionRow
-                  description="Разрешает AntiLate показывать напоминания"
+                  description={t('Разрешает AntiLate показывать напоминания')}
                   enabled={capabilities.notificationsEnabled}
                   onPress={onRequestPermission}
-                  title="Уведомления"
+                  title={t('Уведомления')}
                 />
                 <View className="h-px bg-divider" />
                 <PermissionRow
-                  description="Чтобы сборы начинались точно в рассчитанную минуту"
+                  description={t('Чтобы сборы начинались точно в рассчитанную минуту')}
                   enabled={capabilities.exactAlarmsEnabled}
                   onPress={onOpenExactAlarmSettings}
-                  title="Точные будильники"
+                  title={t('Точные будильники')}
                 />
                 <View className="h-px bg-divider" />
                 <PermissionRow
-                  description="Показывает экран AntiLate поверх блокировки"
+                  description={t('Показывает экран AntiLate поверх блокировки')}
                   enabled={capabilities.fullScreenEnabled}
                   onPress={onOpenFullScreenSettings}
-                  title="Полный экран"
+                  title={t('Полный экран')}
                 />
                 <View className="h-px bg-divider" />
                 <PermissionRow
-                  description="Открывает сигнал на весь экран, когда вы пользуетесь телефоном"
+                  description={t('Открывает сигнал на весь экран, когда вы пользуетесь телефоном')}
                   enabled={capabilities.overAppsEnabled}
                   onPress={onOpenOverAppsSettings}
-                  title="Поверх других приложений"
+                  title={t('Поверх других приложений')}
                 />
                 <View className="h-px bg-divider" />
                 <PermissionRow
-                  description="Проверьте вибрацию и способ показа сигнала"
+                  description={t('Проверьте вибрацию и способ показа сигнала')}
                   enabled={capabilities.channelEnabled}
                   onPress={onOpenChannelSettings}
-                  title="Важные напоминания"
+                  title={t('Важные напоминания')}
                 />
                 <View className="h-px bg-divider" />
                 <Pressable
-                  accessibilityLabel="Короткий звук сигнала"
+                  accessibilityLabel={t('Короткий звук сигнала')}
                   accessibilityRole="switch"
                   accessibilityState={{ checked: soundEnabled }}
                   className="min-h-[78px] flex-row items-center px-[18px] py-4"
@@ -194,21 +194,21 @@ export function NotificationsScreen({
                 >
                   <View className="flex-1 pr-4">
                     <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                      Короткий звук
+                      {t('Короткий звук')}
                     </Text>
                     <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                      Учитывает громкость и режим «Не беспокоить»
+                      {t('Учитывает громкость и режим «Не беспокоить»')}
                     </Text>
                   </View>
                   <MotionToggle checked={soundEnabled} />
                 </Pressable>
                 <View className="h-px bg-divider" />
                 <PermissionRow
-                  description="Если сигналы задерживаются при энергосбережении"
+                  description={t('Если сигналы задерживаются при энергосбережении')}
                   enabled={!capabilities.batteryOptimizationEnabled}
                   onPress={onOpenBackgroundSettings}
                   optional
-                  title="Фоновая работа"
+                  title={t('Фоновая работа')}
                 />
               </View>
 
@@ -216,11 +216,11 @@ export function NotificationsScreen({
                 <View className="flex-row items-center justify-between">
                   <View className="flex-1 pr-4">
                     <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                      {isReady ? 'Всё готово' : 'Требуется настройка'}
+                      {isReady ? t('Всё готово') : t('Требуется настройка')}
                     </Text>
                     {!isReady && (
                       <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                        Включите пункты, отмеченные красным
+                        {t('Включите пункты, отмеченные красным')}
                       </Text>
                     )}
                   </View>
@@ -242,7 +242,7 @@ export function NotificationsScreen({
                   onPress={() => void handleTest()}
                 >
                   <Text className={cn(APP_TEXT.mediumStrong, 'text-on-action')}>
-                    Проверить через 3 секунды
+                    {t('Проверить через 3 секунды')}
                   </Text>
                 </Pressable>
 

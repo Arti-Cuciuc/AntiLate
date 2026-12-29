@@ -12,6 +12,7 @@ import {
 } from './events';
 import { parseTime } from './time';
 import { isValidLocalDateId } from './date';
+import { t } from '../i18n/translate';
 
 export function getEventMidpointTimestamp(event: DisplayEvent) {
   const preparationTimestamp = getEventPreparationTimestamp(event);
@@ -99,7 +100,7 @@ export function createTestAlarmPayload(now = Date.now()): AlarmPayload {
     eventId: `test-${now}`,
     source: 'test',
     stage: 'test',
-    place: 'Тестовое напоминание',
+    place: t('Тестовое напоминание'),
     eventDate: dateId,
     arrivalTime: `${String(Math.floor(arrivalMinutes / 60)).padStart(
       2,

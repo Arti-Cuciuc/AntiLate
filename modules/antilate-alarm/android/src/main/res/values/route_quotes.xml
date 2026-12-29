@@ -1,24 +1,24 @@
 <resources>
     <string-array name="route_quotes">
-        <item>У времени тоже есть выходные.</item>
-        <item>Пауза — тоже часть ритма.</item>
-        <item>Этот час можно оставить себе.</item>
-        <item>Жизнь идёт и между встречами.</item>
-        <item>Есть время допить кофе.</item>
-        <item>Хороший день не обязан быть занятым.</item>
-        <item>Сегодня можно пойти длинной дорогой.</item>
-        <item>У тишины свой темп.</item>
-        <item>Иногда вовремя — это не спеша.</item>
-        <item>Оставь немного места для случайностей.</item>
-        <item>Не каждый час нужно чем-то заполнять.</item>
-        <item>Лучшие прогулки бывают без цели.</item>
-        <item>Планы подождут. Посмотри на небо.</item>
-        <item>Есть минута заметить что-то хорошее.</item>
-        <item>Свободное время уже твоё.</item>
-        <item>Утро не обязано начинаться с гонки.</item>
-        <item>Иногда стоит свернуть с маршрута.</item>
-        <item>Время с близкими тоже время для себя.</item>
-        <item>Приятно никуда не опаздывать.</item>
-        <item>Пусть сегодня останется место для чуда.</item>
+        <item>Time takes days off too.</item>
+        <item>A pause is part of the rhythm.</item>
+        <item>You can keep this hour for yourself.</item>
+        <item>Life happens between meetings too.</item>
+        <item>There\'s time to finish your coffee.</item>
+        <item>A good day doesn\'t have to be busy.</item>
+        <item>Today you can take the long way.</item>
+        <item>Silence has its own pace.</item>
+        <item>Sometimes on time means unhurried.</item>
+        <item>Leave a little room for chance.</item>
+        <item>Not every hour needs filling.</item>
+        <item>The best walks have no destination.</item>
+        <item>Plans can wait. Look at the sky.</item>
+        <item>There\'s a minute to notice something good.</item>
+        <item>Free time is already yours.</item>
+        <item>Mornings don\'t have to start with a race.</item>
+        <item>Sometimes it\'s worth leaving the route.</item>
+        <item>Time with loved ones is time for you too.</item>
+        <item>It\'s nice to have nowhere to be late.</item>
+        <item>Let today keep some room for wonder.</item>
     </string-array>
 </resources>

@@ -11,6 +11,7 @@ import type { MeetingTemplate } from '../types/template';
 import { cn } from '../utils/cn';
 import { getGroupAppearance } from '../utils/groups';
 import { getRecurringWeekdaysLabel } from '../utils/templates';
+import { t } from '../i18n/translate';
 
 export type TemplatesScreenProps = {
   templates: MeetingTemplate[];
@@ -25,23 +26,26 @@ function getScheduleLabel(template: MeetingTemplate) {
     if (template.recurrence.weekdays.length > 0) {
       const pausedWeekdays =
         template.recurrence.weekdays.length === 7
-          ? 'Каждый день'
+          ? t('Каждый день')
           : getRecurringWeekdaysLabel(template.recurrence.weekdays);
 
-      return `Пауза · ${pausedWeekdays} · ${template.arrivalTime ?? 'время не указано'}`;
+      return t('Пауза · {days} · {time}', {
+        days: pausedWeekdays,
+        time: template.arrivalTime ?? t('время не указано'),
+      });
     }
 
     return template.arrivalTime
-      ? `При создании · ${template.arrivalTime}`
-      : 'Время при создании';
+      ? t('При создании · {arrivalTime}', { arrivalTime: template.arrivalTime })
+      : t('Время при создании');
   }
 
   const weekdays =
     template.recurrence.weekdays.length === 7
-      ? 'Каждый день'
+      ? t('Каждый день')
       : getRecurringWeekdaysLabel(template.recurrence.weekdays);
 
-  return `↻ ${weekdays} · ${template.arrivalTime ?? 'время не указано'}`;
+  return `↻ ${weekdays} · ${template.arrivalTime ?? t('время не указано')}`;
 }
 
 export function TemplatesScreen({
@@ -71,10 +75,10 @@ export function TemplatesScreen({
               className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}
               style={{ includeFontPadding: false }}
             >
-              Шаблоны встреч
+              {t('Шаблоны встреч')}
             </Text>
             <Pressable
-              accessibilityLabel="Вернуться к настройкам"
+              accessibilityLabel={t('Вернуться к настройкам')}
               accessibilityRole="button"
               className="h-[45px] w-[45px] items-center justify-center rounded-[22.5px] border-[2.5px] border-outline"
               onPress={onBack}
@@ -93,12 +97,12 @@ export function TemplatesScreen({
               <Text
                 className={cn(APP_TEXT.mediumStrong, 'text-center text-ink')}
               >
-                Шаблонов пока нет
+                {t('Шаблонов пока нет')}
               </Text>
               <Text
                 className={cn(APP_TEXT.small, 'mt-2 text-center text-muted')}
               >
-                Сохраните частую встречу или настройте постоянное расписание
+                {t('Сохраните частую встречу или настройте постоянное расписание')}
               </Text>
             </View>
           ) : (
@@ -114,8 +118,8 @@ export function TemplatesScreen({
                 return (
                   <MotionView key={template.id}>
                     <Pressable
-                      accessibilityHint="Открывает редактирование шаблона"
-                      accessibilityLabel={`Шаблон ${template.name}`}
+                      accessibilityHint={t('Открывает редактирование шаблона')}
+                      accessibilityLabel={t('Шаблон {name}', { name: template.name })}
                       accessibilityRole="button"
                       className="min-h-[142px] rounded-[22px] border-[2.5px] border-outline bg-canvas p-[18px]"
                       onPress={() => onEdit(template.id)}
@@ -156,8 +160,10 @@ export function TemplatesScreen({
                           className={cn(APP_TEXT.small, 'flex-1 text-muted')}
                           numberOfLines={1}
                         >
-                          В дороге {template.travelMinutes} мин · На сборы{' '}
-                          {template.preparationMinutes} мин
+                          {t('В дороге {travel} мин · На сборы {prep} мин', {
+                            travel: template.travelMinutes,
+                            prep: template.preparationMinutes,
+                          })}
                         </Text>
                         <View className="max-w-[42%] flex-row items-center gap-[6px]">
                           <View
@@ -173,7 +179,7 @@ export function TemplatesScreen({
                             className={cn(APP_TEXT.small, 'text-muted')}
                             numberOfLines={1}
                           >
-                            {group?.name ?? 'Без группы'}
+                            {group?.name ?? t('Без группы')}
                           </Text>
                         </View>
                       </View>
@@ -186,10 +192,10 @@ export function TemplatesScreen({
 
           <View className="mt-auto flex-row items-center justify-between gap-4 pt-5">
             <Text className={cn(APP_TEXT.small, 'text-muted')}>
-              {templates.length} из {MAX_TEMPLATES}
+              {t('{count} из {max}', { count: templates.length, max: MAX_TEMPLATES })}
             </Text>
             <Pressable
-              accessibilityLabel="Создать шаблон встречи"
+              accessibilityLabel={t('Создать шаблон встречи')}
               accessibilityRole="button"
               accessibilityState={{ disabled: hasReachedLimit }}
               className="h-11 items-center justify-center rounded-[16px] border-2 border-outline px-4 disabled:opacity-30"
@@ -197,14 +203,14 @@ export function TemplatesScreen({
               onPress={onCreate}
             >
               <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                + Новый шаблон
+                {t('+ Новый шаблон')}
               </Text>
             </Pressable>
           </View>
 
           {hasReachedLimit ? (
             <Text className={cn(APP_TEXT.small, 'mt-3 text-muted')}>
-              Достигнут максимум шаблонов
+              {t('Достигнут максимум шаблонов')}
             </Text>
           ) : null}
         </View>

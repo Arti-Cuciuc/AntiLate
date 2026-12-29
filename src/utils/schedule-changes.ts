@@ -4,6 +4,7 @@ import { localDay } from './calendar';
 import { isFutureEvent } from './events';
 import { recurringOnDay } from './templates';
 import { parseTime } from './time';
+import { t } from '../i18n/translate';
 
 export type ChangeScope = 'once' | 'count' | 'until';
 export type ScheduleAction = 'time' | 'skip' | 'reset';
@@ -88,7 +89,7 @@ export function applyScheduleChange(
     const minutes = parseTime(arrivalTime);
     const start = localDay(target);
     if (minutes === null || start.setMinutes(minutes) <= now.getTime())
-      throw new Error('Это время уже прошло. Выберите другое время.');
+      throw new Error(t('Это время уже прошло. Выберите другое время.'));
     delete skippedDates[key];
     const values = action === 'reset' ? template : (timing ?? slot);
     const { travelMinutes, preparationMinutes } = values;
@@ -97,7 +98,7 @@ export function applyScheduleChange(
         (n) => Number.isInteger(n) && n > 0 && n <= 720,
       )
     )
-      throw new Error('Дорога и сборы — от 1 до 720 минут.');
+      throw new Error(t('Дорога и сборы — от 1 до 720 минут.'));
     if (
       target === key &&
       arrivalTime === template.arrivalTime &&

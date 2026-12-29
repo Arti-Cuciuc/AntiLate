@@ -7,6 +7,7 @@ import { normalizeBuffer } from './buffer';
 import type { CalendarNote } from './calendar';
 import { normalizePlannedEvent } from './events';
 import { normalizeGroups } from './groups';
+import { plural, t } from '../i18n/translate';
 
 export type BackupData = {
   events: PlannedEvent[];
@@ -50,9 +51,9 @@ export function parseBackup(text: string): ParsedBackup {
     file = null;
   }
   if (file?.app !== APP || !Number.isInteger(file.version))
-    throw new BackupError('Это не резервная копия AntiLate. Выберите другой файл.');
+    throw new BackupError(t('Это не резервная копия AntiLate. Выберите другой файл.'));
   if (file.version > VERSION)
-    throw new BackupError('Копия сделана в более новой версии. Обновите AntiLate и попробуйте ещё раз.');
+    throw new BackupError(t('Копия сделана в более новой версии. Обновите AntiLate и попробуйте ещё раз.'));
 
   const raw = file.data;
   const createdAt = new Date(file.createdAt);
@@ -71,16 +72,7 @@ export function parseBackup(text: string): ParsedBackup {
       return { createdAt, data: { events, groups: groups!, templates, notes: raw.notes, bufferMinutes } };
     }
   }
-  throw new BackupError('Файл копии повреждён. Данные на телефоне не изменились.');
-}
-
-function count(value: number, one: string, few: string, many: string) {
-  const [ten, hundred] = [value % 10, value % 100];
-  const word =
-    ten === 1 && hundred !== 11 ? one
-    : ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14) ? few
-    : many;
-  return `${value} ${word}`;
+  throw new BackupError(t('Файл копии повреждён. Данные на телефоне не изменились.'));
 }
 
 /** Past meetings are kept for the calendar only, so they are not counted as plans. */
@@ -88,10 +80,10 @@ export function describeBackup(data: BackupData, isUpcoming: (event: PlannedEven
   const upcoming = data.events.filter(isUpcoming);
   const reminders = upcoming.filter((event) => event.kind === 'reminder').length;
   return [
-    count(upcoming.length - reminders, 'встреча', 'встречи', 'встреч'),
-    count(reminders, 'напоминание', 'напоминания', 'напоминаний'),
-    count(data.templates.length, 'шаблон', 'шаблона', 'шаблонов'),
-    count(data.groups.length, 'группа', 'группы', 'групп'),
-    ...(data.notes.length ? [count(data.notes.length, 'заметка', 'заметки', 'заметок')] : []),
+    plural(upcoming.length - reminders, 'встреча|встречи|встреч'),
+    plural(reminders, 'напоминание|напоминания|напоминаний'),
+    plural(data.templates.length, 'шаблон|шаблона|шаблонов'),
+    plural(data.groups.length, 'группа|группы|групп'),
+    ...(data.notes.length ? [plural(data.notes.length, 'заметка|заметки|заметок')] : []),
   ].join(' · ');
 }

@@ -28,9 +28,10 @@ function setup(events = [], templates = []) {
         state.departures=load('src/utils/departures.ts').withDeparture(state.departures,event,leftAt);},
       setNotificationSoundEnabled:async enabled=>{state.soundEnabled=enabled;},
     },
+    '../storage/language-storage':{ensureLanguage:async()=>{}},
     './notifee-runtime':{getNotifeePackage:()=>pkg,hasNotificationRuntime:()=>true},
   });
-  return {service:load('src/notifications/notification-service.ts'),plan:load('src/utils/notification-plan.ts'),api,cancelled,scheduled,screen,
+  return {service:load('src/notifications/notification-service.ts'),plan:load('src/utils/notification-plan.ts'),i18n:load('src/i18n/translate.ts'),api,cancelled,scheduled,screen,
     departures:load('src/utils/departures.ts'),get left(){return left;},
     get state(){return state;},get stopped(){return stopped;}};
 }
@@ -339,4 +340,24 @@ test('changing the buffer during preparation moves departure without ringing pre
   s.state.bufferMinutes=10;
   await s.service.syncMeetingNotifications([soon],[]);
   assert.deepEqual(s.scheduled.slice(2).map(x=>x.notification.data.stage),['departure']);
+});
+
+test('a new language rewrites waiting signals once and keeps their time', async () => {
+  const event = {kind:'meeting', id:'m', place:'Gym', eventDate:'2040-01-04',
+    arrivalTime:'12:00', travelMinutes:30, preparationMinutes:20};
+  const s = setup([event]);
+  await s.service.syncMeetingNotifications([event], []);
+  assert.deepEqual(s.scheduled.map(x => x.notification.title), ['Пора собираться', 'Пора выходить']);
+  const waiting = s.scheduled.splice(0);
+  s.api.getTriggerNotifications = async () => waiting;
+  s.i18n.setLanguage('en');
+  await s.service.syncMeetingNotifications([event], []);
+  assert.deepEqual(s.scheduled.map(x => x.notification.title), ['Time to get ready', 'Time to leave']);
+  assert.equal(s.scheduled[1].notification.body, 'Gym · meeting at 12:00');
+  assert.deepEqual(s.scheduled.map(x => x.trigger), waiting.map(x => x.trigger));
+  assert.deepEqual(s.scheduled.map(x => x.notification.id), waiting.map(x => x.notification.id));
+  assert.deepEqual(s.cancelled, []);
+  s.scheduled.length = 0;
+  await s.service.syncMeetingNotifications([event], []);
+  assert.equal(s.scheduled.length, 0);
 });

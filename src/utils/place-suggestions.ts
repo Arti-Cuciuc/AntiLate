@@ -69,7 +69,7 @@ export function collectPlaces(
 }
 
 /** Empty query: habits. Otherwise start of name, then start of a word, then any part. */
-export function matchPlaces(places: readonly KnownPlace[], query: string, limit = 5) {
+export function matchPlaces(places: readonly KnownPlace[], query: string, limit = 3) {
   const text = placeKey(query);
   if (!text) return places.slice(0, limit);
   const rank = (place: KnownPlace) => Math.min(...place.aliases.map((alias) =>

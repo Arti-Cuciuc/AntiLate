@@ -34,6 +34,7 @@ import { isFutureEvent, sortEventsByDeparture } from '../utils/events';
 import { getDeparture } from '../utils/departures';
 import { getGroup } from '../utils/groups';
 import { getNextRecurringEvents } from '../utils/templates';
+import { t } from '../i18n/translate';
 
 type HomeScreenProps = {
   groups: Group[];
@@ -225,7 +226,7 @@ export function HomeScreen({
                     'max-w-[280px] text-center text-muted',
                   )}
                 >
-                  Создайте первую встречу{'\n'}или напоминание
+                  {t('Создайте первую встречу\nили напоминание')}
                 </Text>
               </MotionView>
             </>
@@ -243,18 +244,18 @@ export function HomeScreen({
                 <View className={cn(sortedEvents.length > 0 && 'mt-[18px]')}>
                   <MotionPressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Напоминания, количество: ${reminders.length}`}
+                    accessibilityLabel={t('Напоминания, количество: {length}', { length: reminders.length })}
                     accessibilityState={{ expanded: remindersExpanded }}
                     accessibilityHint={
                       remindersExpanded
-                        ? 'Свернуть список'
-                        : 'Развернуть список'
+                        ? t('Свернуть список')
+                        : t('Развернуть список')
                     }
                     className="min-h-[44px] flex-row items-center justify-between gap-3"
                     onPress={onToggleReminders}
                   >
                     <Text className={cn(APP_TEXT.large, 'flex-1 text-ink')}>
-                      Напоминания
+                      {t('Напоминания')}
                     </Text>
                     <View className="flex-row items-center gap-2">
                       <Text
@@ -363,7 +364,7 @@ export function HomeScreen({
                           'text-center text-muted',
                         )}
                       >
-                        В этой группе пока нет встреч
+                        {t('В этой группе пока нет встреч')}
                       </Text>
                     </MotionView>
                   )}

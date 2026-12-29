@@ -12,6 +12,7 @@ class NewReminderTileService : TileService() {
     super.onStartListening()
     qsTile?.apply {
       state = Tile.STATE_ACTIVE
+      label = localized(this@NewReminderTileService).getString(R.string.antilate_tile_label)
       updateTile()
     }
   }

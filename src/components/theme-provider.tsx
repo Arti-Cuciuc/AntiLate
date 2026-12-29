@@ -24,6 +24,7 @@ import {
   loadThemePreference,
   saveThemePreference,
 } from '../storage/theme-storage';
+import { t } from '../i18n/translate';
 
 function makeTheme(
   preference: ThemePreference,
@@ -75,7 +76,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       })
       .catch(() => {
         if (active)
-          setStorageError('Не удалось загрузить тему. Выберите её ещё раз.');
+          setStorageError(t('Не удалось загрузить тему. Выберите её ещё раз.'));
       })
       .finally(() => {
         if (active) setReady(true);
@@ -113,7 +114,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     void saveThemePreference(value).catch(() => {
       if (revision.current === currentRevision) {
         setStorageError(
-          'Тема применена, но не сохранена. Нажмите на неё ещё раз.',
+          t('Тема применена, но не сохранена. Нажмите на неё ещё раз.'),
         );
       }
     });

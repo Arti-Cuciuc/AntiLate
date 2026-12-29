@@ -1,3 +1,5 @@
+import { formatDayMonth } from '../i18n/dates';
+import { t } from '../i18n/translate';
 export function isValidLocalDateId(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
@@ -30,22 +32,7 @@ export function resolveEventDay(value: string, today: Date) {
 }
 
 export function formatResolvedDate(date: Date) {
-  const monthNames = [
-    'января',
-    'февраля',
-    'марта',
-    'апреля',
-    'мая',
-    'июня',
-    'июля',
-    'августа',
-    'сентября',
-    'октября',
-    'ноября',
-    'декабря',
-  ];
-
-  return `${date.getDate()} ${monthNames[date.getMonth()]}`;
+  return formatDayMonth(date.getDate(), date.getMonth());
 }
 
 export function toLocalDateId(date: Date) {
@@ -62,36 +49,22 @@ export function addDays(date: Date, days: number) {
 
 export function formatEventDateLabel(eventDate?: string, today = new Date()) {
   if (!eventDate) {
-    return 'к этому времени';
+    return t('к этому времени');
   }
 
   const todayId = toLocalDateId(today);
   const tomorrowId = toLocalDateId(addDays(today, 1));
 
   if (eventDate === todayId) {
-    return 'сегодня';
+    return t('сегодня');
   }
 
   if (eventDate === tomorrowId) {
-    return 'завтра';
+    return t('завтра');
   }
 
   const [year, month, day] = eventDate.split('-').map(Number);
-  const monthNames = [
-    'янв.',
-    'февр.',
-    'мар.',
-    'апр.',
-    'мая',
-    'июн.',
-    'июл.',
-    'авг.',
-    'сент.',
-    'окт.',
-    'нояб.',
-    'дек.',
-  ];
   const yearSuffix = year === today.getFullYear() ? '' : ` ${year}`;
 
-  return `${day} ${monthNames[month - 1]}${yearSuffix}`;
+  return formatDayMonth(day, month - 1, 'short') + yearSuffix;
 }

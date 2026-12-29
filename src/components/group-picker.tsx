@@ -6,6 +6,7 @@ import { UNGROUPED_GROUP } from '../constants/groups';
 import { APP_TEXT, FORM_LABEL_TEXT } from '../constants/typography';
 import type { Group } from '../types/group';
 import { cn } from '../utils/cn';
+import { t } from '../i18n/translate';
 
 type GroupPickerProps = {
   groups: Group[];
@@ -22,13 +23,13 @@ export function GroupPicker({
 }: GroupPickerProps) {
   const { colors } = useTheme();
   const options: Array<Group & { value: string | null }> = [
-    { ...UNGROUPED_GROUP, value: null },
+    { ...UNGROUPED_GROUP, name: t('Без группы'), value: null },
     ...groups.map((group) => ({ ...group, value: group.id })),
   ];
 
   return (
     <View className="gap-[7px]">
-      <Text className={cn(FORM_LABEL_TEXT, 'ml-4 text-ink')}>ГРУППА</Text>
+      <Text className={cn(FORM_LABEL_TEXT, 'ml-4 text-ink')}>{t('ГРУППА')}</Text>
       <View
         className={cn(
           'gap-[9px] rounded-[20px] border-[2.5px] border-outline bg-canvas p-3',
@@ -46,7 +47,7 @@ export function GroupPicker({
 
             return (
               <Pressable
-                accessibilityLabel={`Выбрать: ${option.name}`}
+                accessibilityLabel={t('Выбрать: {name}', { name: option.name })}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
                 className={cn(
@@ -83,7 +84,7 @@ export function GroupPicker({
         </ScrollView>
         {groups.length === 0 ? (
           <Text className={cn(APP_TEXT.small, 'text-muted')}>
-            Создать свои группы можно в настройках
+            {t('Создать свои группы можно в настройках')}
           </Text>
         ) : null}
       </View>

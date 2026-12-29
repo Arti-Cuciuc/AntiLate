@@ -11,6 +11,7 @@ import { describeBackup } from '../utils/backup';
 import { cn } from '../utils/cn';
 import { formatResolvedDate } from '../utils/date';
 import { isFutureEvent } from '../utils/events';
+import { t } from '../i18n/translate';
 
 type Props = ReturnType<typeof useBackup> & { onBack: () => void };
 
@@ -47,19 +48,19 @@ export function BackupScreen({
         <View className="w-full max-w-[596px] self-center px-[18px]">
           <View className="h-[45px] flex-row items-center justify-between">
             <Text className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}>
-              Резервная копия
+              {t('Резервная копия')}
             </Text>
             <BackButton onPress={onBack} />
           </View>
           <Text className={cn(APP_TEXT.medium, 'mt-6 text-muted')}>
-            Сохраните файл в облако или отправьте себе. С ним встречи вернутся на новый телефон или после переустановки.
+            {t('Сохраните файл в облако или отправьте себе. С ним встречи вернутся на новый телефон или после переустановки.')}
           </Text>
 
           <View className="mt-4 rounded-[24px] bg-feature p-[18px]">
-            <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>Сейчас в AntiLate</Text>
+            <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>{t('Сейчас в AntiLate')}</Text>
             <Text className={cn(APP_TEXT.mediumStrong, 'mt-2 text-on-feature')}>{describe(data)}</Text>
             <Text className={cn(APP_TEXT.medium, 'mt-4 text-feature-muted')}>
-              {lastBackup ? `Последняя копия: ${lastBackup}` : 'Копий с этого телефона ещё не было'}
+              {lastBackup ? t('Последняя копия: {lastBackup}', { lastBackup }) : t('Копий с этого телефона ещё не было')}
             </Text>
           </View>
 
@@ -70,7 +71,7 @@ export function BackupScreen({
             disabled={disabled}
             onPress={() => void save()}
           >
-            <Text className={cn(APP_TEXT.mediumStrong, 'text-on-action')}>Сохранить копию</Text>
+            <Text className={cn(APP_TEXT.mediumStrong, 'text-on-action')}>{t('Сохранить копию')}</Text>
           </MotionPressable>
           <MotionPressable
             accessibilityRole="button"
@@ -79,13 +80,13 @@ export function BackupScreen({
             disabled={disabled}
             onPress={() => void choose()}
           >
-            <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>Восстановить из файла</Text>
+            <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>{t('Восстановить из файла')}</Text>
           </MotionPressable>
 
           <View accessibilityLiveRegion="polite">
             {(message || !isSupported) && (
               <Text className={cn(APP_TEXT.medium, 'mt-4 text-center', message?.isError ? 'text-error' : 'text-ink')}>
-                {message?.text ?? 'Для копий нужна новая версия приложения.'}
+                {message?.text ?? t('Для копий нужна новая версия приложения.')}
               </Text>
             )}
           </View>
@@ -95,21 +96,25 @@ export function BackupScreen({
               className="mt-1 h-11 items-center justify-center"
               onPress={undo}
             >
-              <Text className={cn(APP_TEXT.mediumStrong, 'text-wine')}>Вернуть как было</Text>
+              <Text className={cn(APP_TEXT.mediumStrong, 'text-wine')}>{t('Вернуть как было')}</Text>
             </MotionPressable>
           )}
 
           <Text className={cn(APP_TEXT.small, 'mt-6 text-muted')}>
-            В файле обычный текст без пароля: места, время и заметки. Разрешения, звук и тему на новом телефоне нужно настроить заново.
+            {t('В файле обычный текст без пароля: места, время и заметки. Разрешения, звук, тему и язык на новом телефоне нужно настроить заново.')}
           </Text>
         </View>
       </ScrollView>
       <DeleteConfirmationModal
-        title="Заменить данные на телефоне?"
-        confirmLabel="Заменить"
+        title={t('Заменить данные на телефоне?')}
+        confirmLabel={t('Заменить')}
         description={
           candidate
-            ? `Копия от ${formatResolvedDate(candidate.createdAt)}: ${describe(candidate.data)}.\n\nСейчас на телефоне: ${describe(data)}. Эти данные будут заменены.`
+            ? t('Копия от {date}: {copy}.\n\nСейчас на телефоне: {current}. Эти данные будут заменены.', {
+                date: formatResolvedDate(candidate.createdAt),
+                copy: describe(candidate.data),
+                current: describe(data),
+              })
             : ''
         }
         visible={candidate !== null}

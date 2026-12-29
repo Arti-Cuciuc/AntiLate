@@ -7,6 +7,7 @@ import { cn } from '../utils/cn';
 import { formatEventDateLabel, toLocalDateId } from '../utils/date';
 import { routeStatus } from '../utils/route';
 import { MotionPressable } from './motion/motion-pressable';
+import { t } from '../i18n/translate';
 
 // Early enough to leave ahead of time, late enough not to clutter distant plans.
 const LEAVE_BUTTON_LEAD = 60 * 60_000;
@@ -31,7 +32,7 @@ export function CountdownCard({ event, leftAt, onDepartedChange }: CountdownCard
   const departed = leftAt !== undefined;
   const date = formatEventDateLabel(event.eventDate, new Date(now));
   const steps = [clock(prep), clock(exit), clock(arrival)];
-  const names = ['Сборы', 'Выход', 'На месте'];
+  const names = [t('Сборы'), t('Выход'), t('На месте')];
   const midnight = toLocalDateId(new Date(prep)) !== event.eventDate;
 
   return (
@@ -39,7 +40,7 @@ export function CountdownCard({ event, leftAt, onDepartedChange }: CountdownCard
     <View
       accessible
       accessibilityRole="text"
-      accessibilityLabel={`${event.place}, ${date}. ${label}. ${names.map((name, i) => name + ' в ' + steps[i]).join('. ')}`}
+      accessibilityLabel={`${event.place}, ${date}. ${label}. ${names.map((name, i) => `${name}: ${steps[i]}`).join('. ')}`}
       className="grow justify-between"
     >
       <View className="flex-row items-center gap-2">
@@ -51,9 +52,9 @@ export function CountdownCard({ event, leftAt, onDepartedChange }: CountdownCard
           <Text className={cn(APP_TEXT.medium, 'shrink text-right text-on-feature')}>{label}</Text>
         </View>
       </View>
-      {date !== 'сегодня' && (
+      {event.eventDate !== toLocalDateId(new Date(now)) && (
         <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>
-          {midnight ? `На месте ${date}` : date}
+          {midnight ? t('На месте {date}', { date }) : date}
         </Text>
       )}
       <View className="mt-4 flex-row justify-between">
@@ -66,7 +67,7 @@ export function CountdownCard({ event, leftAt, onDepartedChange }: CountdownCard
               i === stage ? 'border-[#F19AAF] bg-[#F19AAF]' :
               i < stage ? 'border-on-feature bg-on-feature' : 'border-on-feature bg-feature')} />
             <Text numberOfLines={1} adjustsFontSizeToFit className="font-manrope-extrabold text-[18px] leading-[23px] tabular-nums text-on-feature">{time}</Text>
-            <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>{names[i]}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className={cn(APP_TEXT.medium, 'text-feature-muted')}>{names[i]}</Text>
           </View>
         ))}
       </View>
@@ -75,13 +76,13 @@ export function CountdownCard({ event, leftAt, onDepartedChange }: CountdownCard
         <MotionPressable
           // Both states set every colour: the animated style keeps a removed one.
           accessibilityRole="button"
-          accessibilityLabel={departed ? 'Отменить отметку о выходе' : 'Я вышел'}
+          accessibilityLabel={departed ? t('Отменить отметку о выходе') : t('Я вышел')}
           className={cn('mt-4 h-11 items-center justify-center rounded-[16px]',
             departed ? 'border border-feature-divider bg-feature' : 'border border-on-feature bg-on-feature')}
           onPress={() => onDepartedChange(event, !departed)}
         >
           <Text className={cn(APP_TEXT.mediumStrong, departed ? 'text-on-feature' : 'text-feature')}>
-            {departed ? 'Ещё не вышел' : 'Я вышел'}
+            {departed ? t('Ещё не вышел') : t('Я вышел')}
           </Text>
         </MotionPressable>
       )}

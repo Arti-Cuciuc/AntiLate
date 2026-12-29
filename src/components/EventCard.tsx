@@ -9,6 +9,7 @@ import { cn } from '../utils/cn';
 import { formatEventDateLabel } from '../utils/date';
 import { getGroupAppearance } from '../utils/groups';
 import { getRecurringWeekdaysLabel } from '../utils/templates';
+import { t } from '../i18n/translate';
 
 type EventCardProps = {
   event: DisplayEvent;
@@ -34,7 +35,16 @@ export function EventCard({
 
   return (
     <Pressable
-      accessibilityLabel={`${event.place}, ${dateLabel}, прибыть к ${event.arrivalTime}, ${event.travelMinutes} минут в пути, ${event.preparationMinutes} минут на сборы${recurrenceLabel ? `, повторяется: ${recurrenceLabel}` : ''}`}
+      accessibilityLabel={[
+        event.place,
+        dateLabel,
+        t('быть к {time}, в дороге {travel} мин, на сборы {prep} мин', {
+          time: event.arrivalTime,
+          travel: event.travelMinutes,
+          prep: event.preparationMinutes,
+        }),
+        ...(recurrenceLabel ? [t('повторяется: {days}', { days: recurrenceLabel })] : []),
+      ].join(', ')}
       accessibilityRole="button"
       className={cn(
         'h-[160px] overflow-hidden rounded-[24px] border-[2.5px] px-[18px] pb-[18px] pt-[14px]',
@@ -106,7 +116,7 @@ export function EventCard({
             className={cn(APP_TEXT.medium, 'text-muted')}
             style={{ color: theme.mutedTextColor }}
           >
-            Выход
+            {t('Выход')}
           </Text>
           <Text
             className={cn(CARD_TIME_TEXT, 'ml-1.5 text-ink tabular-nums')}
@@ -122,13 +132,13 @@ export function EventCard({
             numberOfLines={1}
             style={{ color: theme.mutedTextColor }}
           >
-            В дороге
+            {t('В дороге')}
           </Text>
           <Text
             className={cn(CARD_TIME_TEXT, 'ml-1.5 text-ink tabular-nums')}
             style={{ color: theme.textColor }}
           >
-            {event.travelMinutes} мин
+            {t('{minutes} мин', { minutes: event.travelMinutes })}
           </Text>
         </View>
       </View>

@@ -7,6 +7,7 @@ import { MotionPressable as Pressable } from './motion/motion-pressable';
 import { APP_TEXT, FORM_LABEL_TEXT } from '../constants/typography';
 import type { DateChoice } from '../types/event';
 import { cn } from '../utils/cn';
+import { t } from '../i18n/translate';
 
 type DateSelectorProps = {
   choice: DateChoice;
@@ -19,11 +20,11 @@ type DateSelectorProps = {
   onCustomDayFocus: () => void;
 };
 
-const DATE_OPTIONS: Array<{ id: DateChoice; label: string }> = [
+const DATE_OPTIONS = [
   { id: 'today', label: 'Сегодня' },
   { id: 'tomorrow', label: 'Завтра' },
   { id: 'custom', label: 'Другой день' },
-];
+] as const satisfies ReadonlyArray<{ id: DateChoice; label: string }>;
 
 export function DateSelector({
   choice,
@@ -38,7 +39,7 @@ export function DateSelector({
   const { colors } = useTheme();
   return (
     <MotionView enter={false} className="gap-[7px]">
-      <Text className={cn(FORM_LABEL_TEXT, 'ml-4 text-ink')}>ДАТА</Text>
+      <Text className={cn(FORM_LABEL_TEXT, 'ml-4 text-ink')}>{t('ДАТА')}</Text>
       <View
         className={cn(
           'gap-[10px] rounded-[20px] border-[2.5px] border-outline bg-canvas p-3',
@@ -67,9 +68,10 @@ export function DateSelector({
                     isSelected ? APP_TEXT.mediumStrong : APP_TEXT.medium,
                     isSelected ? 'text-on-action' : 'text-ink',
                   )}
+                  adjustsFontSizeToFit
                   numberOfLines={1}
                 >
-                  {option.label}
+                  {t(option.label)}
                 </Text>
               </Pressable>
             );
@@ -81,7 +83,7 @@ export function DateSelector({
             <View className="h-[54px] flex-row items-center rounded-2xl border-[2.5px] border-outline bg-paper px-[14px]">
               <TextInput
                 ref={dayInputRef}
-                accessibilityLabel="День встречи"
+                accessibilityLabel={t('День встречи')}
                 className={cn(
                   APP_TEXT.large,
                   'h-full w-[58px] p-0 text-center text-ink tabular-nums',
@@ -102,7 +104,7 @@ export function DateSelector({
                   resolvedMonth ? 'text-ink' : 'text-placeholder',
                 )}
               >
-                {resolvedMonth ?? 'укажите день'}
+                {resolvedMonth ?? t('укажите день')}
               </Text>
             </View>
           </MotionView>

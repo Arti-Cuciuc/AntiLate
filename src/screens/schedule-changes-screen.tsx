@@ -25,12 +25,16 @@ import {
   type ScheduleAction,
   type ChangeScope,
 } from '../utils/schedule-changes';
+import { t } from '../i18n/translate';
+import { getWeekdayShort, TEMPLATE_WEEKDAYS } from '../utils/templates';
 
-const weekdays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+function weekday(id: string) {
+  return getWeekdayShort(TEMPLATE_WEEKDAYS[(localDay(id).getDay() + 6) % 7]);
+}
 function label(id: string) {
   const day = localDay(id);
   return (
-    weekdays[day.getDay()] +
+    weekday(id) +
     ', ' +
     formatResolvedDate(day) +
     ' ' +
@@ -118,10 +122,10 @@ export function ScheduleChangesScreen({
             onPress={onEdit}
           >
             <Text className={T.medium + ' text-muted'}>
-              Обычно в {template.arrivalTime}
+              {t('Обычно в {time}', { time: template.arrivalTime ?? '' })}
             </Text>
             <Text className={T.mediumStrong + ' text-ink'}>
-              Изменить весь шаблон ›
+              {t('Изменить весь шаблон ›')}
             </Text>
           </Button>
           <ScheduleChangesForm
@@ -223,31 +227,31 @@ export function ScheduleChangesForm({
   );
   const warning =
     scope === 'count' && count !== selected.length
-      ? 'Недостаточно встреч в ближайшие 12 месяцев.'
+      ? t('Недостаточно встреч в ближайшие 12 месяцев.')
       : action === 'skip' && slot?.skipped
-        ? 'Эта встреча уже пропущена.'
+        ? t('Эта встреча уже пропущена.')
         : null;
   const valid = !warning && affected.length > 0;
   function summary(s: (typeof slots)[number]) {
-    if (action === 'skip') return 'Пропуск';
+    if (action === 'skip') return t('Пропуск');
     const reset = action === 'reset';
     const target = reset ? template.arrivalTime! : time;
     if (reset && s.key !== s.date) return '→ ' + label(s.key) + ' · ' + target;
-    if (s.skipped) return 'Возврат · ' + target;
+    if (s.skipped) return t('Возврат · {time}', { time: target });
     if (s.time !== target) return s.time + ' → ' + target;
     const travel = reset ? template.travelMinutes : travelMinutes;
     const prep = reset ? template.preparationMinutes : preparationMinutes;
     return (
       [
         s.travelMinutes !== travel
-          ? 'Дорога ' + s.travelMinutes + ' → ' + travel + ' мин'
+          ? t('Дорога {from} → {to} мин', { from: s.travelMinutes, to: travel })
           : '',
         s.preparationMinutes !== prep
-          ? 'Сборы ' + s.preparationMinutes + ' → ' + prep + ' мин'
+          ? t('Сборы {from} → {to} мин', { from: s.preparationMinutes, to: prep })
           : '',
       ]
         .filter(Boolean)
-        .join(' · ') || 'По шаблону'
+        .join(' · ') || t('По шаблону')
     );
   }
   function choose(next: (typeof slots)[number]) {
@@ -269,14 +273,14 @@ export function ScheduleChangesForm({
       if (!slot || (action === 'time' && timingValid && !warning))
         return template;
       Alert.alert(
-        'Проверьте исключение',
-        'Проверьте время, количество встреч и длительность дороги и сборов.',
+        t('Проверьте исключение'),
+        t('Проверьте время, количество встреч и длительность дороги и сборов.'),
       );
       return null;
     }
     const first = localDay(slot.date);
     if (first.setMinutes(parseTime(slot.time)!) <= current.getTime()) {
-      Alert.alert('Встреча уже началась', 'Откройте расписание заново.');
+      Alert.alert(t('Встреча уже началась'), t('Откройте расписание заново.'));
       return null;
     }
     try {
@@ -285,7 +289,7 @@ export function ScheduleChangesForm({
         preparationMinutes,
       });
     } catch (error) {
-      Alert.alert('Проверьте время', String((error as Error).message));
+      Alert.alert(t('Проверьте время'), String((error as Error).message));
       return null;
     }
   }
@@ -297,19 +301,19 @@ export function ScheduleChangesForm({
       {slot ? (
         <>
           <View className="gap-2">
-            <Text className={heading}>С КАКОЙ ВСТРЕЧИ</Text>
+            <Text className={heading}>{t('С КАКОЙ ВСТРЕЧИ')}</Text>
             <Button className={field} onPress={() => openPicker('start')}>
               <Text className={T.mediumStrong + ' text-ink'}>
                 {label(slot.date)} · {slot.time}
-                {slot.skipped ? ' · пропуск' : ''} ›
+                {slot.skipped ? ' · ' + t('пропуск') : ''} ›
               </Text>
             </Button>
           </View>
           <Options
             labels={
               canReset
-                ? ['Другое время', 'Пропустить', 'Вернуть']
-                : ['Другое время', 'Пропустить']
+                ? [t('Другое время'), t('Пропустить'), t('Вернуть')]
+                : [t('Другое время'), t('Пропустить')]
             }
             index={actions.indexOf(action)}
             choose={(i) => setAction(actions[i])}
@@ -320,9 +324,9 @@ export function ScheduleChangesForm({
             />
           )}
           <View className="gap-2">
-            <Text className={heading}>НА КАКОЙ СРОК</Text>
+            <Text className={heading}>{t('НА КАКОЙ СРОК')}</Text>
             <Options
-              labels={['Один раз', 'Несколько раз', 'До даты']}
+              labels={[t('Один раз'), t('Несколько раз'), t('До даты')]}
               index={scopes.indexOf(scope)}
               choose={(i) => setScope(scopes[i])}
             />
@@ -330,8 +334,8 @@ export function ScheduleChangesForm({
           {scope !== 'once' && multiple && (
             <Options
               labels={[
-                'Все дни шаблона',
-                'Только ' + weekdays[localDay(slot.date).getDay()],
+                t('Все дни шаблона'),
+                t('Только {day}', { day: weekday(slot.date) }),
               ]}
               index={same ? 1 : 0}
               choose={(i) => setSame(i === 1)}
@@ -340,17 +344,17 @@ export function ScheduleChangesForm({
           {scope === 'count' && (
             <View className={field + ' flex-row items-center justify-between'}>
               <Button
-                accessibilityLabel="Уменьшить количество"
+                accessibilityLabel={t('Уменьшить количество')}
                 className="h-11 w-11 items-center justify-center"
                 onPress={() => setCount(Math.max(2, count - 1))}
               >
                 <Text className={T.large + ' text-ink'}>−</Text>
               </Button>
               <Text className={T.mediumStrong + ' text-ink'}>
-                Встреч: {count}
+                {t('Встреч: {count}', { count })}
               </Text>
               <Button
-                accessibilityLabel="Увеличить количество"
+                accessibilityLabel={t('Увеличить количество')}
                 className="h-11 w-11 items-center justify-center"
                 onPress={() =>
                   setCount(Math.max(2, Math.min(slots.length, count + 1)))
@@ -363,26 +367,26 @@ export function ScheduleChangesForm({
           {scope === 'until' && (
             <Button className={field} onPress={() => openPicker('end')}>
               <Text className={T.mediumStrong + ' text-ink'}>
-                По {label(until)} включительно ›
+                {t('По {date} включительно ›', { date: label(until) })}
               </Text>
             </Button>
           )}
           <View className="gap-2 rounded-[20px] bg-nav p-4">
             {affected.length > 1 && (
               <Text className={T.mediumStrong + ' text-ink'}>
-                Изменения · {affected.length}
+                {t('Изменения · {count}', { count: affected.length })}
               </Text>
             )}
             {action === 'time' && (
               <Text className={T.medium + ' text-muted'}>
                 {timingValid && minutes !== null
-                  ? 'Сборы ' +
-                    formatMinutes(
-                      minutes - travelMinutes - preparationMinutes - bufferMinutes,
-                    ) +
-                    ' · Выход ' +
-                    formatMinutes(minutes - travelMinutes - bufferMinutes)
-                  : 'Введите время ЧЧ:ММ и от 1 до 720 минут в каждом поле.'}
+                  ? t('Сборы {prep} · Выход {exit}', {
+                      prep: formatMinutes(
+                        minutes - travelMinutes - preparationMinutes - bufferMinutes,
+                      ),
+                      exit: formatMinutes(minutes - travelMinutes - bufferMinutes),
+                    })
+                  : t('Введите время ЧЧ:ММ и от 1 до 720 минут в каждом поле.')}
               </Text>
             )}
             {affected.slice(0, expanded ? undefined : 3).map((s) => (
@@ -393,7 +397,7 @@ export function ScheduleChangesForm({
             {affected.length > 3 && (
               <Button onPress={() => setExpanded(!expanded)}>
                 <Text className={T.mediumStrong + ' py-2 text-ink'}>
-                  {expanded ? 'Свернуть' : 'Все даты'}
+                  {expanded ? t('Свернуть') : t('Все даты')}
                 </Text>
               </Button>
             )}
@@ -412,10 +416,10 @@ export function ScheduleChangesForm({
             >
               <Text className={T.mediumStrong + ' text-on-action'}>
                 {action === 'skip'
-                  ? 'Пропустить'
+                  ? t('Пропустить')
                   : action === 'reset'
-                    ? 'Вернуть по шаблону'
-                    : 'Сохранить'}
+                    ? t('Вернуть по шаблону')
+                    : t('Сохранить')}
               </Text>
             </Button>
           )}
@@ -443,12 +447,12 @@ export function ScheduleChangesForm({
         </>
       ) : (
         <Text className={T.medium + ' text-muted'}>
-          Нет доступных встреч на ближайший год.
+          {t('Нет доступных встреч на ближайший год.')}
         </Text>
       )}
       {!!changes.length && (
         <View className="gap-1">
-          <Text className={heading}>ИСКЛЮЧЕНИЯ · {changes.length}</Text>
+          <Text className={heading}>{t('ИСКЛЮЧЕНИЯ · {count}', { count: changes.length })}</Text>
           {changes.slice(0, showAllChanges ? undefined : 3).map((s) => (
             <Button
               key={s.key}
@@ -456,7 +460,7 @@ export function ScheduleChangesForm({
               onPress={() => choose(s)}
             >
               <Text className={T.mediumStrong + ' text-ink'}>
-                {label(s.date)} · {s.skipped ? 'Пропуск' : s.time} ›
+                {label(s.date)} · {s.skipped ? t('Пропуск') : s.time} ›
               </Text>
             </Button>
           ))}
@@ -466,7 +470,7 @@ export function ScheduleChangesForm({
               onPress={() => setShowAllChanges(!showAllChanges)}
             >
               <Text className={T.mediumStrong + ' text-ink'}>
-                {showAllChanges ? 'Свернуть' : 'Все исключения'}
+                {showAllChanges ? t('Свернуть') : t('Все исключения')}
               </Text>
             </Button>
           )}

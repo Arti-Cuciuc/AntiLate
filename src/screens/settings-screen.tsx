@@ -9,13 +9,17 @@ import { APP_TEXT } from '../constants/typography';
 import { cn } from '../utils/cn';
 
 import { expo } from '../../app.json';
+import { useLanguage } from '../components/language-provider';
+import { LANGUAGE_NAMES } from '../constants/languages';
 import { MAX_GROUPS } from '../constants/groups';
 import { MAX_TEMPLATES } from '../constants/templates';
+import { t } from '../i18n/translate';
 
 type SettingsScreenProps = {
   onBack: () => void;
   onAboutPress: () => void;
   onAppearancePress: () => void;
+  onLanguagePress: () => void;
   onBufferPress: () => void;
   bufferMinutes: number;
   onBackupPress: () => void;
@@ -54,6 +58,10 @@ const SETTINGS_ITEMS = [
     title: 'Тема',
   },
   {
+    id: 'language',
+    title: 'Язык',
+  },
+  {
     id: 'about',
     title: 'О приложении',
   },
@@ -63,6 +71,7 @@ export function SettingsScreen({
   onBack,
   onAboutPress,
   onAppearancePress,
+  onLanguagePress,
   onBufferPress,
   bufferMinutes,
   onBackupPress,
@@ -75,14 +84,16 @@ export function SettingsScreen({
   templateCount,
 }: SettingsScreenProps) {
   const { colors, preference } = useTheme();
+  const { language } = useLanguage();
   const insets = useSafeAreaInsets();
   const values = {
-    groups: groupCount + ' из ' + MAX_GROUPS,
-    templates: templateCount + ' из ' + MAX_TEMPLATES,
-    buffer: bufferMinutes ? bufferMinutes + ' мин' : 'Нет',
+    groups: t('{count} из {max}', { count: groupCount, max: MAX_GROUPS }),
+    templates: t('{count} из {max}', { count: templateCount, max: MAX_TEMPLATES }),
+    buffer: bufferMinutes ? t('{minutes} мин', { minutes: bufferMinutes }) : t('Нет'),
     backup: lastBackup,
     notifications: notificationStatus,
-    theme: THEME_LABELS[preference],
+    theme: t(THEME_LABELS[preference]),
+    language: LANGUAGE_NAMES[language],
     about: expo.version,
   };
 
@@ -99,7 +110,7 @@ export function SettingsScreen({
         <View className="w-full max-w-[596px] self-center px-[18px]">
           <View className="h-[45px] flex-row items-center justify-between">
             <Text className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}>
-              Настройки
+              {t('Настройки')}
             </Text>
             <BackButton onPress={onBack} />
           </View>
@@ -108,7 +119,7 @@ export function SettingsScreen({
             {SETTINGS_ITEMS.map((item, index) => {
               return (
                 <Pressable
-                  accessibilityLabel={item.title + ', ' + values[item.id]}
+                  accessibilityLabel={t(item.title) + ', ' + values[item.id]}
                   accessibilityRole="button"
                   className="min-h-[62px] flex-row items-center gap-2 px-[18px] py-3"
                   key={item.title}
@@ -123,6 +134,8 @@ export function SettingsScreen({
                           ? onBackupPress
                         : item.id === 'notifications'
                           ? onNotificationsPress
+                          : item.id === 'language'
+                            ? onLanguagePress
                           : item.id === 'about'
                             ? onAboutPress
                             : onAppearancePress
@@ -139,7 +152,7 @@ export function SettingsScreen({
                   <Text
                     className={cn(APP_TEXT.mediumStrong, 'flex-1 text-ink')}
                   >
-                    {item.title}
+                    {t(item.title)}
                   </Text>
                   <Text
                     className={cn(

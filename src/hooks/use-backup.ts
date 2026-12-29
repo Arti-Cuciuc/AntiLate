@@ -11,6 +11,7 @@ import {
   type ParsedBackup,
 } from '../utils/backup';
 import { formatResolvedDate, toLocalDateId } from '../utils/date';
+import { t } from '../i18n/translate';
 
 // Far above any real backup; protects from picking a video by mistake.
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -53,10 +54,10 @@ export function useBackup({ data, onRestore }: Options) {
       const saved = await saveTextFile(`AntiLate-${toLocalDateId(now)}.json`, serializeBackup(data, now));
       if (!saved) return;
       setSavedAt(now);
-      setMessage({ text: 'Копия сохранена.' });
+      setMessage({ text: t('Копия сохранена.') });
       // The file is already written; a missing date only affects the hint.
       await saveBackupDate(now).catch(() => {});
-    }, 'Не удалось сохранить копию. Выберите другую папку и попробуйте ещё раз.');
+    }, t('Не удалось сохранить копию. Выберите другую папку и попробуйте ещё раз.'));
 
   const choose = () =>
     run(async () => {
@@ -64,23 +65,23 @@ export function useBackup({ data, onRestore }: Options) {
       const picked = await File.pickFileAsync({ mimeTypes: ['*/*'] });
       if (picked.canceled) return;
       if (picked.result.size > MAX_FILE_BYTES)
-        throw new BackupError('Это не резервная копия AntiLate. Выберите другой файл.');
+        throw new BackupError(t('Это не резервная копия AntiLate. Выберите другой файл.'));
       setCandidate(parseBackup(await picked.result.text()));
-    }, 'Не удалось прочитать файл. Попробуйте выбрать его ещё раз.');
+    }, t('Не удалось прочитать файл. Попробуйте выбрать его ещё раз.'));
 
   function restore() {
     if (!candidate) return;
     setPrevious(data);
     onRestore(candidate.data);
     setCandidate(null);
-    setMessage({ text: 'Данные восстановлены.' });
+    setMessage({ text: t('Данные восстановлены.') });
   }
 
   function undo() {
     if (!previous) return;
     onRestore(previous);
     setPrevious(null);
-    setMessage({ text: 'Прежние данные возвращены.' });
+    setMessage({ text: t('Прежние данные возвращены.') });
   }
 
   const reset = useCallback(() => {

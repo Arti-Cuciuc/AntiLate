@@ -4,6 +4,7 @@ const {
   AndroidConfig,
   createRunOncePlugin,
   withAndroidManifest,
+  withAppBuildGradle,
   withDangerousMod,
 } = require('expo/config-plugins');
 
@@ -22,6 +23,15 @@ function withAntiLateAlarm(config) {
     }
     return mod;
   }]);
+
+  // The language can be changed inside the app, so Google Play must deliver all of them.
+  config = withAppBuildGradle(config, (mod) => {
+    if (!mod.modResults.contents.includes('AntiLate: keep every language')) {
+      mod.modResults.contents +=
+        '\n// AntiLate: keep every language\nandroid {\n  bundle {\n    language {\n      enableSplit = false\n    }\n  }\n}\n';
+    }
+    return mod;
+  });
 
   return withAndroidManifest(config, (manifestConfig) => {
     manifestConfig.modResults.manifest.$['xmlns:tools'] =

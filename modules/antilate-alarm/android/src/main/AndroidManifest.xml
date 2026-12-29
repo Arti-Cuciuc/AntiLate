@@ -1,12 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.VIBRATE" />
   <application>
-    <receiver android:name="expo.modules.antilatealarm.RouteWidget" android:exported="false" android:label="AntiLate · Маршрут">
+    <receiver android:name="expo.modules.antilatealarm.RouteWidget" android:exported="false" android:label="@string/antilate_widget_label">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
         <action android:name="android.intent.action.TIME_SET" />
         <action android:name="android.intent.action.TIMEZONE_CHANGED" />
         <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/antilate_route_info" />
     </receiver>
@@ -14,7 +15,7 @@
       android:name="expo.modules.antilatealarm.NewReminderTileService"
       android:exported="true"
       android:icon="@drawable/antilate_reminder_tile"
-      android:label="Новое напоминание"
+      android:label="@string/antilate_tile_label"
       android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
       <intent-filter>
         <action android:name="android.service.quicksettings.action.QS_TILE" />

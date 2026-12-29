@@ -45,6 +45,8 @@ import {
   getTimeInputError,
   parseTime,
 } from '../utils/time';
+import { monthName } from '../i18n/dates';
+import { t } from '../i18n/translate';
 
 type EventFormScreenProps = {
   groups: Group[];
@@ -82,11 +84,11 @@ export function EventFormScreen({
   const dayInputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const initialDate = event?.eventDate ?? slot?.eventDate;
   const [fixedDate, setFixedDate] = useState(initialDate);
-  const eventDateLabel = formatEventDateLabel(initialDate);
+  const today = new Date();
   const initialDateChoice: DateChoice =
-    eventDateLabel === 'завтра'
+    initialDate === toLocalDateId(addDays(today, 1))
       ? 'tomorrow'
-      : initialDate && eventDateLabel !== 'сегодня'
+      : initialDate && initialDate !== toLocalDateId(today)
         ? 'custom'
         : 'today';
   const [place, setPlace] = useState(event?.place ?? '');
@@ -130,7 +132,7 @@ export function EventFormScreen({
     preparationMinutes <= 720;
   const resolvedCustomDate = fixedDate ? localDay(fixedDate) : resolveEventDay(customDay, new Date());
   const resolvedMonth = resolvedCustomDate
-    ? formatResolvedDate(resolvedCustomDate).replace(/^\d+\s/, '') +
+    ? monthName(resolvedCustomDate.getMonth()) +
       (resolvedCustomDate.getFullYear() === new Date().getFullYear() ? '' : ' ' + resolvedCustomDate.getFullYear())
     : null;
 
@@ -223,11 +225,11 @@ export function EventFormScreen({
     }
 
     Alert.alert(
-      'Применить шаблон?',
-      'Введённые данные заменятся. Выбранная дата останется без изменений.',
+      t('Применить шаблон?'),
+      t('Введённые данные заменятся. Выбранная дата останется без изменений.'),
       [
-        { text: 'Отмена', style: 'cancel' },
-        { text: 'Применить', onPress: () => applyTemplate(template) },
+        { text: t('Отмена'), style: 'cancel' },
+        { text: t('Применить'), onPress: () => applyTemplate(template) },
       ],
     );
   };
@@ -235,7 +237,7 @@ export function EventFormScreen({
   const handleSubmit = () => {
     if (!place.trim()) {
       setError(
-        isReminder ? 'Укажите название напоминания.' : 'Укажите место встречи.',
+        isReminder ? t('Укажите название напоминания.') : t('Укажите место встречи.'),
       );
       return;
     }
@@ -246,17 +248,17 @@ export function EventFormScreen({
     }
 
     if (arrivalMinutes === null) {
-      setError('Введите время в формате ЧЧ:ММ, например 14:30.');
+      setError(t('Введите время в формате ЧЧ:ММ, например 14:30.'));
       return;
     }
 
     if (!isReminder && !hasValidTravelTime) {
-      setError('Укажите время в дороге от 1 до 720 минут.');
+      setError(t('Укажите время в дороге от 1 до 720 минут.'));
       return;
     }
 
     if (!isReminder && !hasValidPreparationTime) {
-      setError('Укажите время на сборы от 1 до 720 минут.');
+      setError(t('Укажите время на сборы от 1 до 720 минут.'));
       return;
     }
 
@@ -273,12 +275,12 @@ export function EventFormScreen({
             : null);
 
     if (!eventDate) {
-      setError('Укажите существующий день текущего или следующего месяца.');
+      setError(t('Укажите существующий день текущего или следующего месяца.'));
       return;
     }
 
     if (eventDate < todayId) {
-      setError('Дата не может быть в прошлом.');
+      setError(t('Дата не может быть в прошлом.'));
       return;
     }
 
@@ -289,7 +291,7 @@ export function EventFormScreen({
       arrivalMinutes <= currentMinutes &&
       !(event && event.eventDate === eventDate && event.arrivalTime === arrivalTime)
     ) {
-      setError('Укажите время, которое ещё не прошло.');
+      setError(t('Укажите время, которое ещё не прошло.'));
       return;
     }
 
@@ -337,7 +339,7 @@ export function EventFormScreen({
                   className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}
                   style={{ includeFontPadding: false }}
                 >
-                  {isReminder ? 'Напоминание' : 'Редактирование'}
+                  {isReminder ? t('Напоминание') : t('Редактирование')}
                 </Text>
               ) : (
                 <EntryKindSwitch
@@ -349,7 +351,7 @@ export function EventFormScreen({
                 />
               )}
               <Pressable
-                accessibilityLabel="Вернуться назад"
+                accessibilityLabel={t('Вернуться назад')}
                 accessibilityRole="button"
                 className="h-[45px] w-[45px] items-center justify-center rounded-[22.5px] border-[2.5px] border-outline"
                 onPress={onBack}
@@ -369,23 +371,23 @@ export function EventFormScreen({
               <View className="gap-[7px]">
                 <View className="ml-4 mr-1 flex-row items-center justify-between">
                   <Text className={labelClassName}>
-                    {isReminder ? 'НАЗВАНИЕ' : 'МЕСТО'}
+                    {isReminder ? t('НАЗВАНИЕ') : t('МЕСТО')}
                   </Text>
                   {!isReminder && !event && templates.length > 0 ? (
                     <Pressable
-                      accessibilityLabel="Выбрать шаблон встречи"
+                      accessibilityLabel={t('Выбрать шаблон встречи')}
                       accessibilityRole="button"
                       onPress={() => setIsTemplatePickerVisible(true)}
                     >
                       <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                        Из шаблона →
+                        {t('Из шаблона →')}
                       </Text>
                     </Pressable>
                   ) : null}
                 </View>
                 <TextInput
                   accessibilityLabel={
-                    isReminder ? 'Название напоминания' : 'Место встречи'
+                    isReminder ? t('Название напоминания') : t('Место встречи')
                   }
                   autoCapitalize="sentences"
                   className={cn(inputFrameClassName, APP_TEXT.medium)}
@@ -395,8 +397,8 @@ export function EventFormScreen({
                   }}
                   placeholder={
                     isReminder
-                      ? 'Например, позвонить врачу'
-                      : 'Например, Gym One'
+                      ? t('Например, позвонить врачу')
+                      : t('Например, Gym One')
                   }
                   placeholderTextColor={colors.placeholder}
                   onBlur={completeTypedPlace}
@@ -408,9 +410,9 @@ export function EventFormScreen({
               </View>
 
               <View className="gap-[7px]">
-                <Text className={cn(labelClassName, 'ml-4')}>КОММЕНТАРИЙ</Text>
+                <Text className={cn(labelClassName, 'ml-4')}>{t('КОММЕНТАРИЙ')}</Text>
                 <TextInput
-                  accessibilityLabel="Комментарий"
+                  accessibilityLabel={t('Комментарий')}
                   className={cn(
                     inputFrameClassName,
                     APP_TEXT.medium,
@@ -422,8 +424,8 @@ export function EventFormScreen({
                   onChangeText={setDetail}
                   placeholder={
                     isReminder
-                      ? 'Необязательно'
-                      : 'Например, встреча с Максимом'
+                      ? t('Необязательно')
+                      : t('Например, встреча с Максимом')
                   }
                   placeholderTextColor={colors.placeholder}
                   selectionColor={colors.wine}
@@ -435,12 +437,12 @@ export function EventFormScreen({
               <View className="flex-row gap-2">
                 <View className="flex-1 gap-[7px]">
                   <Text className={cn(labelClassName, 'ml-4')}>
-                    {isReminder ? 'НАПОМНИТЬ В' : 'БЫТЬ К'}
+                    {isReminder ? t('НАПОМНИТЬ В') : t('БЫТЬ К')}
                   </Text>
                   <TextInput
                     ref={timeInputRef}
                     accessibilityLabel={
-                      isReminder ? 'Время напоминания' : 'Время встречи'
+                      isReminder ? t('Время напоминания') : t('Время встречи')
                     }
                     className={cn(
                       inputFrameClassName,
@@ -468,12 +470,12 @@ export function EventFormScreen({
                 {!isReminder && (
                   <>
                     <View className="flex-1 gap-[7px]">
-                      <Text className={cn(labelClassName, 'ml-4')}>
-                        В ДОРОГЕ
+                      <Text adjustsFontSizeToFit numberOfLines={1} className={cn(labelClassName, 'ml-4')}>
+                        {t('В ДОРОГЕ')}
                       </Text>
                       <View className="relative">
                         <TextInput
-                          accessibilityLabel="Время в дороге в минутах"
+                          accessibilityLabel={t('Время в дороге в минутах')}
                           className={cn(
                             inputFrameClassName,
                             APP_TEXT.large,
@@ -496,18 +498,18 @@ export function EventFormScreen({
                             'absolute right-4 top-5 text-muted',
                           )}
                         >
-                          мин
+                          {t('мин')}
                         </Text>
                       </View>
                     </View>
 
                     <View className="flex-1 gap-[7px]">
-                      <Text className={cn(labelClassName, 'ml-4')}>
-                        НА СБОРЫ
+                      <Text adjustsFontSizeToFit numberOfLines={1} className={cn(labelClassName, 'ml-4')}>
+                        {t('НА СБОРЫ')}
                       </Text>
                       <View className="relative">
                         <TextInput
-                          accessibilityLabel="Время на сборы в минутах"
+                          accessibilityLabel={t('Время на сборы в минутах')}
                           className={cn(
                             inputFrameClassName,
                             APP_TEXT.large,
@@ -530,7 +532,7 @@ export function EventFormScreen({
                             'absolute right-3 top-5 text-muted',
                           )}
                         >
-                          мин
+                          {t('мин')}
                         </Text>
                       </View>
                     </View>
@@ -587,31 +589,31 @@ export function EventFormScreen({
               <Pressable
                 accessibilityLabel={
                   event
-                    ? 'Сохранить'
+                    ? t('Сохранить')
                     : isReminder
-                      ? 'Добавить напоминание'
-                      : 'Добавить встречу'
+                      ? t('Добавить напоминание')
+                      : t('Добавить встречу')
                 }
                 accessibilityRole="button"
                 className="h-[58px] items-center justify-center rounded-[20px] bg-action"
                 onPress={handleSubmit}
               >
                 <Text className={cn(FORM_LABEL_TEXT, 'text-on-action')}>
-                  {event ? 'Сохранить' : 'Добавить'}
+                  {event ? t('Сохранить') : t('Добавить')}
                 </Text>
               </Pressable>
 
               {event && onDelete ? (
                 <Pressable
                   accessibilityLabel={
-                    isReminder ? 'Удалить напоминание' : 'Удалить встречу'
+                    isReminder ? t('Удалить напоминание') : t('Удалить встречу')
                   }
                   accessibilityRole="button"
                   className="mt-3 h-14 items-center justify-center rounded-[20px] border-2 border-wine-dark active:bg-[rgba(157,23,77,0.08)]"
                   onPress={handleDeletePress}
                 >
                   <Text className={cn(FORM_LABEL_TEXT, 'text-wine-dark')}>
-                    {isReminder ? 'Удалить напоминание' : 'Удалить встречу'}
+                    {isReminder ? t('Удалить напоминание') : t('Удалить встречу')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -628,8 +630,8 @@ export function EventFormScreen({
       <DeleteConfirmationModal
         description={
           isReminder
-            ? 'Напоминание будет удалено.'
-            : 'Встреча исчезнет с главного экрана. Это действие нельзя отменить.'
+            ? t('Напоминание будет удалено.')
+            : t('Встреча исчезнет с главного экрана. Это действие нельзя отменить.')
         }
         onCancel={() => setIsDeleteConfirmationVisible(false)}
         onConfirm={() => {

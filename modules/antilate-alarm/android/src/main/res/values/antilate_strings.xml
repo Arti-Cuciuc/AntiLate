@@ -1,0 +1,9 @@
+<resources>
+    <string name="antilate_widget_label">AntiLate · Route</string>
+    <string name="antilate_tile_label">New reminder</string>
+    <string name="antilate_route_open">Open AntiLate</string>
+    <string name="antilate_route_empty">No meetings planned</string>
+    <string name="antilate_route_prep">Get ready</string>
+    <string name="antilate_route_exit">Leave</string>
+    <string name="antilate_route_arrival">Arrive</string>
+</resources>

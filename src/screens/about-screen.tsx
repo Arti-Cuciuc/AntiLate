@@ -1,16 +1,27 @@
 import { Wordmark } from '../components/wordmark';
 import { useTheme } from '../components/theme-provider';
 import { expo } from '../../app.json';
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MotionPressable as Pressable } from '../components/motion/motion-pressable';
 import { APP_TEXT } from '../constants/typography';
 import { cn } from '../utils/cn';
+import { getLanguage, t } from '../i18n/translate';
 
 type AboutScreenProps = {
   onBack: () => void;
 };
+
+const SITE_URL = 'https://antilate.vercel.app';
+
+function openPrivacyPolicy() {
+  // The site has two languages: Russian and English.
+  const url = SITE_URL + (getLanguage() === 'ru' ? '/privacy/' : '/en/privacy/');
+  Linking.openURL(url).catch(() => {
+    Alert.alert(t('Не удалось открыть страницу'), url);
+  });
+}
 
 const ABOUT_SECTIONS = [
   {
@@ -47,10 +58,10 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
               className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}
               style={{ includeFontPadding: false }}
             >
-              О приложении
+              {t('О приложении')}
             </Text>
             <Pressable
-              accessibilityLabel="Вернуться к настройкам"
+              accessibilityLabel={t('Вернуться к настройкам')}
               accessibilityRole="button"
               className="h-[45px] w-[45px] items-center justify-center rounded-[22.5px] border-[2.5px] border-outline"
               onPress={onBack}
@@ -70,7 +81,7 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
               selectable
               className={cn(APP_TEXT.medium, 'mt-3 text-on-feature')}
             >
-              Спокойно собраться. Вовремя выйти.
+              {t('Спокойно собраться. Вовремя выйти.')}
             </Text>
           </View>
 
@@ -92,21 +103,33 @@ export function AboutScreen({ onBack }: AboutScreenProps) {
                   selectable
                   className={cn(APP_TEXT.mediumStrong, 'text-ink')}
                 >
-                  {section.title}
+                  {t(section.title)}
                 </Text>
                 <Text
                   selectable
                   className={cn(APP_TEXT.small, 'mt-2 text-muted')}
                 >
-                  {section.description}
+                  {t(section.description)}
                 </Text>
               </View>
             ))}
           </View>
 
+          <Pressable
+            accessibilityLabel={t('Политика конфиденциальности, откроется в браузере')}
+            accessibilityRole="link"
+            className="mt-[18px] flex-row items-center justify-between rounded-[20px] border-[2.5px] border-outline bg-canvas px-[18px] py-[16px]"
+            onPress={openPrivacyPolicy}
+          >
+            <Text className={cn(APP_TEXT.mediumStrong, 'flex-1 pr-3 text-ink')}>
+              {t('Политика конфиденциальности')}
+            </Text>
+            <Text className="font-manrope text-[22px] text-placeholder">›</Text>
+          </Pressable>
+
           <View className="mt-[18px] flex-row items-center justify-between rounded-[20px] border-[2.5px] border-outline bg-canvas px-[18px] py-[16px]">
             <Text selectable className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-              Версия
+              {t('Версия')}
             </Text>
             <Text
               selectable

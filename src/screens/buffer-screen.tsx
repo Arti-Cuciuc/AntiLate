@@ -7,6 +7,7 @@ import { APP_TEXT } from '../constants/typography';
 import { BUFFER_OPTIONS } from '../utils/buffer';
 import { cn } from '../utils/cn';
 import { formatMinutes } from '../utils/time';
+import { t } from '../i18n/translate';
 
 type Props = {
   value: number;
@@ -21,9 +22,9 @@ export function BufferScreen({ value, onChange, onBack }: Props) {
   const insets = useSafeAreaInsets();
   const exit = EXAMPLE.arrival - EXAMPLE.travel - value;
   const steps = [
-    ['Сборы', exit - EXAMPLE.preparation],
-    ['Выход', exit],
-    ['Встреча', EXAMPLE.arrival],
+    [t('Сборы'), exit - EXAMPLE.preparation],
+    [t('Выход'), exit],
+    [t('Встреча'), EXAMPLE.arrival],
   ] as const;
 
   return (
@@ -38,12 +39,12 @@ export function BufferScreen({ value, onChange, onBack }: Props) {
       <View className="w-full max-w-[596px] self-center px-[18px]">
         <View className="h-[45px] flex-row items-center justify-between">
           <Text className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}>
-            Запас времени
+            {t('Запас времени')}
           </Text>
           <BackButton onPress={onBack} />
         </View>
         <Text className={cn(APP_TEXT.medium, 'mt-6 text-muted')}>
-          Сборы и выход начнутся раньше на это время. Время самой встречи не изменится.
+          {t('Сборы и выход начнутся раньше на это время. Время самой встречи не изменится.')}
         </Text>
         <View accessibilityRole="radiogroup" className="mt-4 flex-row gap-2">
           {BUFFER_OPTIONS.map((minutes) => {
@@ -53,7 +54,7 @@ export function BufferScreen({ value, onChange, onBack }: Props) {
                 key={minutes}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
-                accessibilityLabel={minutes ? `${minutes} минут` : 'Без запаса'}
+                accessibilityLabel={minutes ? t('{minutes} минут', { minutes }) : t('Без запаса')}
                 className={cn(
                   'h-[54px] flex-1 items-center justify-center rounded-[18px] border-2',
                   selected ? 'border-action bg-action' : 'border-divider bg-canvas',
@@ -61,7 +62,7 @@ export function BufferScreen({ value, onChange, onBack }: Props) {
                 onPress={() => onChange(minutes)}
               >
                 <Text className={cn(APP_TEXT.mediumStrong, selected ? 'text-on-action' : 'text-ink')}>
-                  {minutes ? `${minutes} мин` : 'Нет'}
+                  {minutes ? t('{minutes} мин', { minutes }) : t('Нет')}
                 </Text>
               </MotionPressable>
             );
@@ -69,7 +70,10 @@ export function BufferScreen({ value, onChange, onBack }: Props) {
         </View>
         <View className="mt-[18px] rounded-[24px] bg-feature p-[18px]">
           <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>
-            Пример: дорога {EXAMPLE.travel} мин, сборы {EXAMPLE.preparation} мин
+            {t('Пример: дорога {travel} мин, сборы {prep} мин', {
+              travel: EXAMPLE.travel,
+              prep: EXAMPLE.preparation,
+            })}
           </Text>
           <View className="mt-4 flex-row justify-between">
             {steps.map(([name, minutes]) => (

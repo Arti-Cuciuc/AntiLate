@@ -1,0 +1,24 @@
+<resources>
+    <string-array name="route_quotes">
+        <item>Auch die Zeit hat mal frei.</item>
+        <item>Die Pause gehört zum Rhythmus.</item>
+        <item>Diese Stunde darfst du behalten.</item>
+        <item>Leben passiert auch zwischen Terminen.</item>
+        <item>Der Kaffee darf in Ruhe leer werden.</item>
+        <item>Ein guter Tag muss nicht voll sein.</item>
+        <item>Heute geht auch der längere Weg.</item>
+        <item>Stille hat ihr eigenes Tempo.</item>
+        <item>Pünktlich heißt manchmal: ohne Eile.</item>
+        <item>Lass etwas Platz für den Zufall.</item>
+        <item>Nicht jede Stunde muss gefüllt sein.</item>
+        <item>Die besten Spaziergänge haben kein Ziel.</item>
+        <item>Pläne können warten. Schau zum Himmel.</item>
+        <item>Eine Minute, um etwas Schönes zu sehen.</item>
+        <item>Freie Zeit gehört schon dir.</item>
+        <item>Der Morgen muss kein Wettlauf sein.</item>
+        <item>Manchmal lohnt sich ein Umweg.</item>
+        <item>Zeit mit Lieben ist auch Zeit für dich.</item>
+        <item>Schön, nirgends zu spät zu kommen.</item>
+        <item>Lass heute Platz für ein kleines Wunder.</item>
+    </string-array>
+</resources>

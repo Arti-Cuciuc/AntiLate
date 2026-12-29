@@ -10,6 +10,7 @@ import {
 } from '../utils/calendar-grid';
 import { formatMinutes } from '../utils/time';
 import type { CalendarDragHandlers } from '../hooks/use-calendar-drag';
+import { t } from '../i18n/translate';
 
 type Props = {
   block: CalendarBlock;
@@ -116,7 +117,7 @@ export function TimeBlock({
           onAccessibilityTap={past ? undefined : () => onOpen(item)}
           accessibilityRole={past ? 'text' : 'button'}
           accessibilityLabel={
-            item.place + ', ' + label + (past ? ', прошло' : '')
+            item.place + ', ' + label + (past ? ', ' + t('прошло') : '')
           }
           className="flex-1"
           style={{
@@ -150,7 +151,7 @@ export function TimeBlock({
           <View
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel={'Окончание: ' + item.place}
+            accessibilityLabel={t('Окончание: {place}', { place: item.place })}
             accessibilityValue={{ text: end }}
             accessibilityActions={[
               { name: 'increment' },

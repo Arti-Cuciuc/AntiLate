@@ -28,5 +28,6 @@ export function normalizeNotificationState(value: unknown): NotificationStorageS
       ? parseAlarmPayload({ ...state.activeAlarm, antilateAlarm: 'true' }) : null,
     soundEnabled: state.soundEnabled === true,
     bufferMinutes: normalizeBuffer(state.bufferMinutes),
+    ...(typeof state.language === 'string' ? { language: state.language } : {}),
   };
 }

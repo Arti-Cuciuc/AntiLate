@@ -6,6 +6,7 @@ import { APP_TEXT } from '../constants/typography';
 import { cn } from '../utils/cn';
 import { MotionModal } from './motion/motion-modal';
 import { MotionPressable } from './motion/motion-pressable';
+import { t } from '../i18n/translate';
 
 type StorageErrorModalProps = {
   loadError: boolean;
@@ -44,13 +45,13 @@ export function StorageErrorModal({
         >
           <Text className={cn(APP_TEXT.large, 'text-ink')}>
             {loadError
-              ? 'Не удалось загрузить данные'
-              : 'Изменения не сохранены'}
+              ? t('Не удалось загрузить данные')
+              : t('Изменения не сохранены')}
           </Text>
           <Text className={cn(APP_TEXT.medium, 'mt-2 text-muted')}>
             {loadError
-              ? 'Сохранённые данные не изменены. Попробуйте загрузить их ещё раз.'
-              : 'Изменения пока доступны только в приложении и могут потеряться после его закрытия. Проверьте свободное место и повторите сохранение.'}
+              ? t('Сохранённые данные не изменены. Попробуйте загрузить их ещё раз.')
+              : t('Изменения пока доступны только в приложении и могут потеряться после его закрытия. Проверьте свободное место и повторите сохранение.')}
           </Text>
           <View className="mt-5 flex-row gap-2">
             {!loadError && (
@@ -60,7 +61,7 @@ export function StorageErrorModal({
                 className="h-[52px] flex-1 items-center justify-center rounded-[18px] border border-outline"
               >
                 <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                  Позже
+                  {t('Позже')}
                 </Text>
               </MotionPressable>
             )}
@@ -70,7 +71,7 @@ export function StorageErrorModal({
               className="h-[52px] flex-1 items-center justify-center rounded-[18px] bg-action"
             >
               <Text className={cn(APP_TEXT.mediumStrong, 'text-on-action')}>
-                {loadError ? 'Повторить загрузку' : 'Повторить сохранение'}
+                {loadError ? t('Повторить загрузку') : t('Повторить сохранение')}
               </Text>
             </MotionPressable>
           </View>

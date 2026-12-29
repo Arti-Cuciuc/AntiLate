@@ -15,6 +15,7 @@ import * as Haptics from 'expo-haptics';
 import type { CalendarItem, CalendarSlot } from '../utils/calendar';
 import { GUTTER, maxScroll, type CalendarScroll } from '../utils/calendar-grid';
 import { moveError, moveTarget } from '../utils/calendar-move';
+import { t } from '../i18n/translate';
 
 type Point = { pageX: number; pageY: number };
 type Bounds = { x: number; y: number; width: number; height: number };
@@ -193,7 +194,7 @@ export function useCalendarDrag(
           slot.arrivalTime === item.arrivalTime
         )
           return;
-        if (error) return Alert.alert('Запись не перенесена', error);
+        if (error) return Alert.alert(t('Запись не перенесена'), error);
         onMove(item, slot);
       },
     };

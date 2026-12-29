@@ -1,0 +1,24 @@
+<resources>
+    <string-array name="route_quotes">
+        <item>Și timpul are zile libere.</item>
+        <item>Pauza face parte din ritm.</item>
+        <item>Ora aceasta o poți păstra pentru tine.</item>
+        <item>Viața are loc și între întâlniri.</item>
+        <item>E timp să-ți termini cafeaua.</item>
+        <item>O zi bună nu trebuie să fie plină.</item>
+        <item>Astăzi poți merge pe drumul mai lung.</item>
+        <item>Liniștea are ritmul ei.</item>
+        <item>Uneori la timp înseamnă fără grabă.</item>
+        <item>Lasă puțin loc pentru întâmplare.</item>
+        <item>Nu orice oră trebuie umplută.</item>
+        <item>Cele mai bune plimbări n-au țintă.</item>
+        <item>Planurile mai așteaptă. Privește cerul.</item>
+        <item>E un minut să observi ceva frumos.</item>
+        <item>Timpul liber e deja al tău.</item>
+        <item>Dimineața nu trebuie să înceapă în fugă.</item>
+        <item>Uneori merită să te abați din drum.</item>
+        <item>Timpul cu cei dragi e și pentru tine.</item>
+        <item>E plăcut să nu întârzii nicăieri.</item>
+        <item>Lasă azi puțin loc pentru minuni.</item>
+    </string-array>
+</resources>

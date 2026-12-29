@@ -5,6 +5,7 @@ import { addDays, toLocalDateId } from './date';
 import { isFutureEvent } from './events';
 import { formatMinutes, parseTime } from './time';
 import { pixels, STEP } from './calendar-grid';
+import { t } from '../i18n/translate';
 
 export function moveTarget(
   item: CalendarItem,
@@ -28,9 +29,9 @@ export function moveError(item: CalendarItem, slot: CalendarSlot, now: Date) {
   const start = parseTime(slot.arrivalTime)!;
   const duration = item.durationMinutes ?? 60;
   if (slot.arrivalTime !== item.arrivalTime && start + duration > 1440)
-    return 'Не помещается до полуночи';
+    return t('Не помещается до полуночи');
   if (item.kind !== 'note' && !isFutureEvent({ ...item, ...slot }, now))
-    return 'Выберите будущее время';
+    return t('Выберите будущее время');
   return null;
 }
 

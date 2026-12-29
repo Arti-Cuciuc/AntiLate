@@ -18,6 +18,7 @@ import {
 import { Wordmark } from './wordmark';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { SettingsIcon } from './settings-icon';
+import { t } from '../i18n/translate';
 
 function islandWidth(width: number, progress: number) {
   'worklet';
@@ -38,7 +39,7 @@ export function CalendarShortcut({ onPress }: { onPress: () => void }) {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Открыть календарь"
+        accessibilityLabel={t('Открыть календарь')}
         className="items-center justify-center rounded-full bg-action"
         style={{ width: APP_NAV_HEIGHT, height: APP_NAV_HEIGHT }}
         hitSlop={4}
@@ -92,7 +93,7 @@ export function AppNavigationIsland({
         style={[{ height: APP_NAV_HEIGHT }, animatedWidthStyle]}
       >
         <Pressable
-          accessibilityLabel="Открыть настройки"
+          accessibilityLabel={t('Открыть настройки')}
           accessibilityRole="button"
           className="h-10 w-10 items-center justify-center rounded-[20px] active:bg-[rgba(28,26,25,0.08)]"
           hitSlop={4}
@@ -102,7 +103,7 @@ export function AppNavigationIsland({
         </Pressable>
 
         <Pressable
-          accessibilityLabel="На главный экран"
+          accessibilityLabel={t('На главный экран')}
           accessibilityRole="button"
           className="flex-1 h-10 items-center justify-center"
           onPress={onHomePress}
@@ -111,7 +112,7 @@ export function AppNavigationIsland({
         </Pressable>
 
         <Pressable
-          accessibilityLabel="Добавить встречу или напоминание"
+          accessibilityLabel={t('Добавить встречу или напоминание')}
           accessibilityRole="button"
           className="h-10 w-10 items-center justify-center rounded-[20px] bg-action"
           hitSlop={4}

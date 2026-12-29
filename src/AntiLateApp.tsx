@@ -28,7 +28,10 @@ import { useTimeZoneReload } from './hooks/use-time-zone-reload';
 import { AppearanceScreen } from './screens/appearance-screen';
 import { BufferScreen } from './screens/buffer-screen';
 import { BackupScreen } from './screens/backup-screen';
+import { useLanguage } from './components/language-provider';
 import { AboutScreen } from './screens/about-screen';
+import { LanguageScreen } from './screens/language-screen';
+import { WelcomeScreen } from './screens/welcome-screen';
 import { AlarmScreen } from './screens/alarm-screen';
 import { EventFormScreen } from './screens/EventFormScreen';
 import { GroupsScreen } from './screens/groups-screen';
@@ -43,6 +46,7 @@ import { TemplatesScreen } from './screens/templates-screen';
 import { ScheduleChangesScreen } from './screens/schedule-changes-screen';
 import type { PlannedEvent } from './types/event';
 import type { Group } from './types/group';
+import { t } from './i18n/translate';
 
 const DEFAULT_CALENDAR_SPAN: CalendarSpan = 5;
 
@@ -61,9 +65,12 @@ type AppScreen =
   | 'appearance'
   | 'buffer'
   | 'backup'
+  | 'language'
   | 'about';
 
 export function AntiLateApp() {
+  // Reading the language here redraws every screen when it changes.
+  const { language, needsChoice: needsLanguage, preference: languagePreference } = useLanguage();
   const templateState = useTemplates();
   const {
     groups,
@@ -110,9 +117,10 @@ export function AntiLateApp() {
     'home' | 'calendar' | 'templates'
   >('templates');
   const [notificationsReturnScreen, setNotificationsReturnScreen] = useState<
-    'home' | 'calendar' | 'settings'
+    'home' | 'calendar' | 'settings' | 'templates'
   >('settings');
   const notificationController = useNotifications({
+    language,
     events,
     templates,
     isHydrated: areEventsHydrated && areGroupsHydrated && areTemplatesHydrated,
@@ -132,13 +140,14 @@ export function AntiLateApp() {
   useEffect(() => {
     if (!areEventsHydrated || !areTemplatesHydrated) return;
     const refresh = () => syncRouteWidget(() =>
-      widgetSchedule(events, templates, new Date(), bufferMinutes));
+      widgetSchedule(events, templates, new Date(), bufferMinutes,
+        languagePreference === 'system' ? undefined : languagePreference));
     refresh();
     const listener = AppState.addEventListener('change', state => {
       if (state === 'active') refresh();
     });
     return () => listener.remove();
-  }, [areEventsHydrated, areTemplatesHydrated, bufferMinutes, events, templates]);
+  }, [areEventsHydrated, areTemplatesHydrated, bufferMinutes, events, languagePreference, templates]);
   const notificationsReady =
     notificationController.capabilities.supported &&
     notificationController.capabilities.notificationsEnabled &&
@@ -199,6 +208,7 @@ export function AntiLateApp() {
             screen === 'appearance' ||
             screen === 'buffer' ||
             screen === 'backup' ||
+            screen === 'language' ||
             screen === 'about'
             ? 'settings'
             : screen === 'notifications'
@@ -339,6 +349,12 @@ export function AntiLateApp() {
       createdAt,
     });
     setSelectedTemplateId(null);
+    // Without access the repeats would stay silent, same as after a new meeting.
+    if (notificationController.capabilities.supported && !notificationsReady) {
+      setNotificationsReturnScreen('templates');
+      setScreen('notifications');
+      return;
+    }
     setScreen('templates');
   };
 
@@ -410,6 +426,9 @@ export function AntiLateApp() {
     activeScreen = (
       <AlarmScreen alarm={alarm} onAction={notificationController.actOnAlarm} />
     );
+  } else if (needsLanguage) {
+    // After the alarm: a signal must never wait for this answer.
+    activeScreen = <WelcomeScreen />;
   } else if (screen === 'calendar') {
     activeScreen = (
       <CalendarScreen
@@ -481,8 +500,9 @@ export function AntiLateApp() {
         bufferMinutes={bufferMinutes}
         onBufferPress={() => setScreen('buffer')}
         onBackupPress={() => setScreen('backup')}
-        lastBackup={backup.lastBackup ?? 'Нет'}
+        lastBackup={backup.lastBackup ?? t('Пока нет')}
         onAppearancePress={() => setScreen('appearance')}
+        onLanguagePress={() => setScreen('language')}
         onAboutPress={() => setScreen('about')}
         onGroupsPress={() => setScreen('groups')}
         onNotificationsPress={() => {
@@ -491,9 +511,9 @@ export function AntiLateApp() {
         }}
         onTemplatesPress={() => setScreen('templates')}
         notificationStatus={
-          notificationController.isRefreshing ? 'Проверка…'
-          : !notificationController.capabilities.supported ? 'Недоступны'
-          : notificationsReady ? 'Настроены' : 'Нужны разрешения'
+          notificationController.isRefreshing ? t('Проверка…')
+          : !notificationController.capabilities.supported ? t('Недоступны')
+          : notificationsReady ? t('Настроены') : t('Нужны разрешения')
         }
       />
     );
@@ -519,6 +539,8 @@ export function AntiLateApp() {
     activeScreen = <BackupScreen {...backup} onBack={() => setScreen('settings')} />;
   } else if (screen === 'about') {
     activeScreen = <AboutScreen onBack={() => setScreen('settings')} />;
+  } else if (screen === 'language') {
+    activeScreen = <LanguageScreen onBack={() => setScreen('settings')} />;
   } else if (screen === 'notifications') {
     activeScreen = (
       <NotificationsScreen
@@ -651,8 +673,8 @@ export function AntiLateApp() {
   return (
     <View className="flex-1 bg-paper">
       <ScreenTransition
-        screenKey={alarm ? `alarm-${alarm.notificationId}` : screen}
-        depth={alarm ? 4 : depth}
+        screenKey={alarm ? `alarm-${alarm.notificationId}` : needsLanguage ? 'welcome' : screen}
+        depth={alarm ? 4 : needsLanguage ? 0 : depth}
         urgent={Boolean(alarm)}
       >
         {activeScreen}

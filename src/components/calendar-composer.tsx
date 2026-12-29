@@ -13,6 +13,7 @@ import { DeleteConfirmationModal } from './delete-confirmation-modal';
 import { MotionModal } from './motion/motion-modal';
 import { MotionPressable as Button } from './motion/motion-pressable';
 import { useTheme } from './theme-provider';
+import { t } from '../i18n/translate';
 
 export type CreateFromCalendar = (
   slot: CalendarSlot,
@@ -55,9 +56,9 @@ export function CalendarComposer({
       minutes <= now.getHours() * 60 + now.getMinutes());
 
   function submit(kind: 'meeting' | 'reminder' | 'note') {
-    if (minutes === null) return setError('Введите время в формате ЧЧ:ММ.');
+    if (minutes === null) return setError(t('Введите время в формате ЧЧ:ММ.'));
     if (kind !== 'note') {
-      if (past) return setError('Выберите время в будущем.');
+      if (past) return setError(t('Выберите время в будущем.'));
       onCreate({ eventDate, arrivalTime: time }, kind);
     } else if (body.trim()) {
       onSave({
@@ -75,7 +76,7 @@ export function CalendarComposer({
     return (
       <DeleteConfirmationModal
         visible
-        description="Заметка исчезнет из календаря."
+        description={t('Заметка исчезнет из календаря.')}
         onCancel={() => setDeleting(false)}
         onConfirm={() => onDelete(note.id)}
       />
@@ -94,7 +95,7 @@ export function CalendarComposer({
         >
           <Button
             className="absolute inset-0"
-            accessibilityLabel="Закрыть"
+            accessibilityLabel={t('Закрыть')}
             onPress={onClose}
           />
           <View
@@ -116,7 +117,7 @@ export function CalendarComposer({
                 {formatResolvedDate(date)}
               </Text>
               <TextInput
-                accessibilityLabel="Время записи"
+                accessibilityLabel={t('Время записи')}
                 keyboardType="number-pad"
                 className={
                   APP_TEXT.large +
@@ -131,7 +132,7 @@ export function CalendarComposer({
             </View>
             {error || (!writing && past) ? (
               <Text className={APP_TEXT.medium + ' text-ink'}>
-                {error || 'Для встречи или напоминания выберите будущее время.'}
+                {error || t('Для встречи или напоминания выберите будущее время.')}
               </Text>
             ) : null}
             {writing ? (
@@ -140,9 +141,9 @@ export function CalendarComposer({
                   autoFocus
                   multiline
                   scrollEnabled
-                  accessibilityLabel="Текст заметки"
+                  accessibilityLabel={t('Текст заметки')}
                   maxLength={1000}
-                  placeholder="Текст заметки"
+                  placeholder={t('Текст заметки')}
                   placeholderTextColor={colors.placeholder}
                   className={
                     APP_TEXT.medium + ' rounded-2xl bg-canvas p-4 text-ink'
@@ -163,7 +164,7 @@ export function CalendarComposer({
                   onPress={() => submit('note')}
                 >
                   <Text className={APP_TEXT.mediumStrong + ' text-on-action'}>
-                    Сохранить заметку
+                    {t('Сохранить заметку')}
                   </Text>
                 </Button>
               </>
@@ -176,7 +177,7 @@ export function CalendarComposer({
                     onPress={() => submit(kind)}
                   >
                     <Text className={APP_TEXT.mediumStrong + ' text-ink'}>
-                      {kind === 'meeting' ? 'Встреча' : 'Напоминание'}
+                      {kind === 'meeting' ? t('Встреча') : t('Напоминание')}
                     </Text>
                   </Button>
                 ))}
@@ -185,10 +186,10 @@ export function CalendarComposer({
                   onPress={() => setWriting(true)}
                 >
                   <Text className={APP_TEXT.mediumStrong + ' text-ink'}>
-                    Заметка
+                    {t('Заметка')}
                   </Text>
                   <Text className={APP_TEXT.medium + ' text-muted'}>
-                    Без уведомления
+                    {t('Без уведомления')}
                   </Text>
                 </Button>
               </>
@@ -200,7 +201,7 @@ export function CalendarComposer({
                   onPress={() => setDeleting(true)}
                 >
                   <Text className={APP_TEXT.mediumStrong + ' text-wine'}>
-                    Удалить заметку
+                    {t('Удалить заметку')}
                   </Text>
                 </Button>
               )}
@@ -209,7 +210,7 @@ export function CalendarComposer({
                 onPress={onClose}
               >
                 <Text className={APP_TEXT.mediumStrong + ' text-ink'}>
-                  Отмена
+                  {t('Отмена')}
                 </Text>
               </Button>
             </View>

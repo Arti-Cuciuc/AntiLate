@@ -10,6 +10,7 @@ import { canSnoozeAlarm } from '../notifications/notification-service';
 import type { AlarmAction, AlarmPayload } from '../types/notification';
 import { cn } from '../utils/cn';
 import { formatEventDateLabel } from '../utils/date';
+import { t } from '../i18n/translate';
 
 type AlarmScreenProps = {
   alarm: AlarmPayload;
@@ -26,7 +27,7 @@ function formatClock(timestamp: number) {
 
 function formatCountdown(milliseconds: number) {
   if (milliseconds <= 0) {
-    return 'уже сейчас';
+    return t('уже сейчас');
   }
 
   const seconds = Math.ceil(milliseconds / 1_000);
@@ -35,7 +36,7 @@ function formatCountdown(milliseconds: number) {
 
   return minutes > 0
     ? `${minutes}:${String(remainingSeconds).padStart(2, '0')}`
-    : `${remainingSeconds} сек`;
+    : t('{seconds} сек', { seconds: remainingSeconds });
 }
 
 export function AlarmScreen({ alarm, onAction }: AlarmScreenProps) {
@@ -62,55 +63,55 @@ export function AlarmScreen({ alarm, onAction }: AlarmScreenProps) {
   const content = useMemo(() => {
     if (alarm.stage === 'reminder') {
       return {
-        heading: 'Напоминание',
+        heading: t('Напоминание'),
         counter: '',
         counterLabel: '',
         accentColor: colors.wine,
         primaryAction: 'acknowledge' as const,
-        primaryTitle: 'Готово',
+        primaryTitle: t('Готово'),
       };
     }
 
     if (alarm.stage === 'departure') {
       return {
-        heading: 'Пора выходить',
-        counter: 'Сейчас',
-        counterLabel: 'Статус',
+        heading: t('Пора выходить'),
+        counter: t('Сейчас'),
+        counterLabel: t('Статус'),
         accentColor: '#EF4444',
         primaryAction: 'left' as const,
-        primaryTitle: 'Я вышел',
+        primaryTitle: t('Я вышел'),
       };
     }
 
     if (alarm.stage === 'midpoint') {
       return {
-        heading: 'Сборы продолжаются',
+        heading: t('Сборы продолжаются'),
         counter: formatCountdown(alarm.departureTimestamp - now),
-        counterLabel: 'До выхода',
+        counterLabel: t('До выхода'),
         accentColor: '#F59E0B',
         primaryAction: 'acknowledge' as const,
-        primaryTitle: 'ОК',
+        primaryTitle: t('ОК'),
       };
     }
 
     if (alarm.stage === 'test') {
       return {
-        heading: 'Тест AntiLate',
-        counter: 'Готово',
-        counterLabel: 'Статус',
+        heading: t('Тест AntiLate'),
+        counter: t('Готово'),
+        counterLabel: t('Статус'),
         accentColor: '#22C55E',
         primaryAction: 'acknowledge' as const,
-        primaryTitle: 'ОК',
+        primaryTitle: t('ОК'),
       };
     }
 
     return {
-      heading: 'Пора собираться',
+      heading: t('Пора собираться'),
       counter: formatCountdown(alarm.departureTimestamp - now),
-      counterLabel: 'До выхода',
+      counterLabel: t('До выхода'),
       accentColor: colors.wine,
       primaryAction: 'acknowledge' as const,
-      primaryTitle: 'ОК',
+      primaryTitle: t('ОК'),
     };
   }, [alarm, now, colors.wine]);
   const showSnooze = canSnoozeAlarm(alarm, now);
@@ -125,7 +126,7 @@ export function AlarmScreen({ alarm, onAction }: AlarmScreenProps) {
     try {
       await onAction(alarm, action);
     } catch {
-      Alert.alert('Не удалось выполнить действие', 'Нажмите кнопку ещё раз.');
+      Alert.alert(t('Не удалось выполнить действие'), t('Нажмите кнопку ещё раз.'));
     } finally {
       // Never leave the alarm with dead buttons after a failed action.
       setIsSubmitting(false);
@@ -227,7 +228,7 @@ export function AlarmScreen({ alarm, onAction }: AlarmScreenProps) {
                   </View>
                   <View className="ml-[18px] shrink-0 flex-row items-baseline justify-end">
                     <Text className={cn(APP_TEXT.medium, 'text-feature-muted')}>
-                      {alarm.stage === 'test' ? 'Сигнал' : 'Выход'}
+                      {alarm.stage === 'test' ? t('Сигнал') : t('Выход')}
                     </Text>
                     <Text
                       className={cn(
@@ -268,7 +269,7 @@ export function AlarmScreen({ alarm, onAction }: AlarmScreenProps) {
               onPress={() => void handleAction('snooze')}
             >
               <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                Напомнить чуть позже
+                {t('Напомнить чуть позже')}
               </Text>
             </Pressable>
           ) : null}

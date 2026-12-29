@@ -11,6 +11,7 @@ import { APP_TEXT } from '../constants/typography';
 import { SCHEDULE_FILTER_ID } from '../constants/templates';
 import type { Group } from '../types/group';
 import { cn } from '../utils/cn';
+import { t } from '../i18n/translate';
 
 export type GroupFilterValue = string;
 
@@ -25,18 +26,6 @@ type GroupFilterProps = {
 
 type FilterOption = Pick<Group, 'id' | 'name' | 'color'>;
 
-const ALL_FILTER: FilterOption = {
-  id: ALL_GROUPS_FILTER_ID,
-  name: 'Все',
-  color: '#1C1A19',
-};
-
-const SCHEDULE_FILTER: FilterOption = {
-  id: SCHEDULE_FILTER_ID,
-  name: 'Расписание',
-  color: '#1C1A19',
-};
-
 export function GroupFilter({
   counts,
   groups,
@@ -46,11 +35,13 @@ export function GroupFilter({
   onChange,
 }: GroupFilterProps) {
   const { colors } = useTheme();
-  const options = [
-    ALL_FILTER,
-    ...(showSchedule ? [SCHEDULE_FILTER] : []),
+  const options: FilterOption[] = [
+    { id: ALL_GROUPS_FILTER_ID, name: t('Все'), color: '#1C1A19' },
+    ...(showSchedule
+      ? [{ id: SCHEDULE_FILTER_ID, name: t('Расписание'), color: '#1C1A19' }]
+      : []),
     ...groups,
-    ...(showUngrouped ? [UNGROUPED_GROUP] : []),
+    ...(showUngrouped ? [{ ...UNGROUPED_GROUP, name: t('Без группы') }] : []),
   ];
 
   return (
@@ -69,10 +60,10 @@ export function GroupFilter({
             <Pressable
               accessibilityLabel={
                 option.id === ALL_GROUPS_FILTER_ID
-                  ? 'Показать все встречи'
+                  ? t('Показать все встречи')
                   : isSchedule
-                    ? 'Показать встречи из расписания'
-                    : `Показать встречи группы ${option.name}`
+                    ? t('Показать встречи из расписания')
+                    : t('Показать встречи группы {name}', { name: option.name })
               }
               accessibilityRole="tab"
               accessibilityState={{ selected: isSelected }}

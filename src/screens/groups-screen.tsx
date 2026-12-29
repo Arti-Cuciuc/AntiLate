@@ -24,6 +24,7 @@ import {
   getNextGroupColor,
   isValidGroupColor,
 } from '../utils/groups';
+import { t } from '../i18n/translate';
 
 type GroupsScreenProps = {
   groups: Group[];
@@ -134,8 +135,8 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
       setInvalidGroupIds(invalidNameIds);
       setError(
         normalizedNames.some((name) => !name)
-          ? 'Назовите каждую группу перед сохранением.'
-          : 'Названия групп не должны повторяться.',
+          ? t('Назовите каждую группу перед сохранением.')
+          : t('Названия групп не должны повторяться.'),
       );
       setTimeout(() => {
         scrollViewRef.current?.scrollTo({
@@ -149,7 +150,7 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
 
     if (hasInvalidColor || hasDuplicateColor) {
       setInvalidGroupIds([]);
-      setError('У каждой группы должен быть свой цвет.');
+      setError(t('У каждой группы должен быть свой цвет.'));
       return;
     }
 
@@ -181,10 +182,10 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
           <View className="w-full max-w-[596px] flex-1 self-center px-[18px]">
             <View className="h-[45px] flex-row items-center justify-between">
               <Text className={cn(APP_TEXT.large, 'flex-1 pr-3 text-ink')}>
-                Группы
+                {t('Группы')}
               </Text>
               <Pressable
-                accessibilityLabel="Вернуться к настройкам"
+                accessibilityLabel={t('Вернуться к настройкам')}
                 accessibilityRole="button"
                 className="h-[45px] w-[45px] items-center justify-center rounded-[22.5px] border-[2.5px] border-outline"
                 onPress={onBack}
@@ -201,12 +202,12 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
             {drafts.length === 0 ? (
               <View className="mt-6 min-h-[150px] items-center justify-center rounded-[22px] border-[2.5px] border-outline bg-canvas px-8">
                 <Text className={cn(APP_TEXT.medium, 'text-center text-ink')}>
-                  Групп пока нет
+                  {t('Групп пока нет')}
                 </Text>
                 <Text
                   className={cn(APP_TEXT.small, 'mt-2 text-center text-muted')}
                 >
-                  Создайте, например, «Работа», «Личное» или «Спорт»
+                  {t('Создайте, например, «Работа», «Личное» или «Спорт»')}
                 </Text>
               </View>
             ) : (
@@ -226,8 +227,8 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
                     >
                       <View className="flex-row items-center gap-[10px]">
                         <Pressable
-                          accessibilityHint="Открывает палитру цветов группы"
-                          accessibilityLabel={`Изменить цвет группы ${group.name || 'без названия'}`}
+                          accessibilityHint={t('Открывает палитру цветов группы')}
+                          accessibilityLabel={t('Изменить цвет группы {name}', { name: group.name || t('без названия') })}
                           accessibilityRole="button"
                           accessibilityState={{ expanded: isPaletteOpen }}
                           className="h-[50px] w-[50px] items-center justify-center rounded-[25px] border-2"
@@ -251,7 +252,7 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
                           />
                         </Pressable>
                         <TextInput
-                          accessibilityLabel={`Название группы ${group.name || 'без названия'}`}
+                          accessibilityLabel={t('Название группы {name}', { name: group.name || t('без названия') })}
                           autoCapitalize="sentences"
                           className={cn(
                             APP_TEXT.medium,
@@ -261,7 +262,7 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
                           onChangeText={(name) =>
                             updateGroup(group.id, { name })
                           }
-                          placeholder="Например, Работа"
+                          placeholder={t('Например, Работа')}
                           placeholderTextColor={colors.placeholder}
                           ref={(input) => {
                             groupInputRefs.current[group.id] = input;
@@ -275,7 +276,7 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
                           value={group.name}
                         />
                         <Pressable
-                          accessibilityLabel={`Удалить группу ${group.name || 'без названия'}`}
+                          accessibilityLabel={t('Удалить группу {name}', { name: group.name || t('без названия') })}
                           accessibilityRole="button"
                           className="h-[50px] items-center justify-center rounded-[16px] border-2 border-wine-dark px-3"
                           onPress={() => requestDeleteGroup(group)}
@@ -283,7 +284,7 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
                           <Text
                             className={cn(APP_TEXT.small, 'text-wine-dark')}
                           >
-                            Удалить
+                            {t('Удалить')}
                           </Text>
                         </Pressable>
                       </View>
@@ -303,8 +304,8 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
                                 <Pressable
                                   accessibilityLabel={
                                     option.isUnavailable
-                                      ? `${option.name}, занят другой группой`
-                                      : `Выбрать цвет ${option.name}`
+                                      ? t('{name}, занят другой группой', { name: t(option.name) })
+                                      : t('Выбрать цвет {name}', { name: t(option.name) })
                                   }
                                   accessibilityRole="button"
                                   accessibilityState={{
@@ -348,10 +349,10 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
             <View className="mt-auto pt-5">
               <View className="flex-row items-center justify-between gap-4">
                 <Text className={cn(APP_TEXT.small, 'text-muted')}>
-                  {drafts.length} из {MAX_GROUPS}
+                  {t('{count} из {max}', { count: drafts.length, max: MAX_GROUPS })}
                 </Text>
                 <Pressable
-                  accessibilityLabel="Добавить группу"
+                  accessibilityLabel={t('Добавить группу')}
                   accessibilityRole="button"
                   accessibilityState={{ disabled: drafts.length >= MAX_GROUPS }}
                   className="h-11 items-center justify-center rounded-[16px] border-2 border-outline px-4 disabled:opacity-30"
@@ -359,7 +360,7 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
                   onPress={addGroup}
                 >
                   <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                    + Новая группа
+                    {t('+ Новая группа')}
                   </Text>
                 </Pressable>
               </View>
@@ -374,13 +375,13 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
               ) : null}
 
               <Pressable
-                accessibilityLabel="Сохранить группы"
+                accessibilityLabel={t('Сохранить группы')}
                 accessibilityRole="button"
                 className="mt-4 h-[58px] items-center justify-center rounded-[20px] bg-action"
                 onPress={saveGroups}
               >
                 <Text className={cn(APP_TEXT.mediumStrong, 'text-on-action')}>
-                  Сохранить
+                  {t('Сохранить')}
                 </Text>
               </Pressable>
             </View>
@@ -388,7 +389,9 @@ export function GroupsScreen({ groups, onBack, onSave }: GroupsScreenProps) {
         </ScrollView>
       </KeyboardAvoidingView>
       <DeleteConfirmationModal
-        description={`Встречи и шаблоны из группы «${pendingDeleteGroup?.name || 'Без названия'}» останутся без группы.`}
+        description={t('Встречи и шаблоны из группы «{name}» останутся без группы.', {
+          name: pendingDeleteGroup?.name || t('без названия'),
+        })}
         onCancel={() => setPendingDeleteGroup(null)}
         onConfirm={confirmDeleteGroup}
         visible={pendingDeleteGroup !== null}

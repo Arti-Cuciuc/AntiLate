@@ -32,6 +32,7 @@ import type {
   NotificationCapabilities,
 } from '../types/notification';
 import type { MeetingTemplate } from '../types/template';
+import { t } from '../i18n/translate';
 
 const INITIAL_CAPABILITIES: NotificationCapabilities = {
   supported: false,
@@ -45,12 +46,14 @@ const INITIAL_CAPABILITIES: NotificationCapabilities = {
 };
 
 type UseNotificationsOptions = {
+  language: string;
   events: readonly PlannedEvent[];
   templates: readonly MeetingTemplate[];
   isHydrated: boolean;
 };
 
 export function useNotifications({
+  language,
   events,
   templates,
   isHydrated,
@@ -68,8 +71,8 @@ export function useNotifications({
     setIsRefreshing(false);
     if (!errorReported.current) {
       errorReported.current = true;
-      Alert.alert('Не удалось настроить напоминания',
-        'Откройте настройки уведомлений и проверьте разрешения. Затем перезапустите приложение.');
+      Alert.alert(t('Не удалось настроить напоминания'),
+        t('Откройте настройки уведомлений и проверьте разрешения. Затем перезапустите приложение.'));
     }
   }, []);
 
@@ -163,6 +166,7 @@ export function useNotifications({
     resumeCount,
     events,
     isHydrated,
+    language,
     soundEnabled,
     templates,
   ]);
@@ -204,7 +208,7 @@ export function useNotifications({
   const setDeparted = useCallback(
     (event: DisplayEvent, left: boolean) => {
       void setStoredDeparture(event, left ? Date.now() : null).catch(() => {
-        Alert.alert('Не удалось сохранить отметку', 'Попробуйте ещё раз.');
+        Alert.alert(t('Не удалось сохранить отметку'), t('Попробуйте ещё раз.'));
       });
     },
     [],
@@ -213,7 +217,7 @@ export function useNotifications({
   const updateBuffer = useCallback((minutes: number) => {
     void setStoredBuffer(minutes)
       .then(() => setBufferMinutes(minutes))
-      .catch(() => Alert.alert('Не удалось сохранить запас', 'Попробуйте ещё раз.'));
+      .catch(() => Alert.alert(t('Не удалось сохранить запас'), t('Попробуйте ещё раз.')));
   }, []);
 
   return {

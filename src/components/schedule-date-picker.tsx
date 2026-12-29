@@ -8,6 +8,9 @@ import type { ScheduleSlot } from '../utils/schedule-changes';
 import { MotionView } from './motion/motion-view';
 import { MotionPressable as Button } from './motion/motion-pressable';
 import { useTheme } from './theme-provider';
+import { formatMonthYear } from '../i18n/dates';
+import { t } from '../i18n/translate';
+import { getWeekdayShort, TEMPLATE_WEEKDAYS } from '../utils/templates';
 
 type Props = {
   mode: 'start' | 'end' | 'jump';
@@ -49,9 +52,7 @@ export function ScheduleDatePicker({
   const matches = options.get(selected) ?? [];
   const first = addDays(month, -((month.getDay() + 6) % 7));
   const monthId = toLocalDateId(month).slice(0, 7);
-  const title = month
-    .toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })
-    .replace(/\s*г\.$/, '');
+  const title = formatMonthYear(month);
   function arrow(step: number) {
     const disabled =
       step < 0
@@ -60,7 +61,7 @@ export function ScheduleDatePicker({
     return (
       <Button
         accessibilityRole="button"
-        accessibilityLabel={step < 0 ? 'Предыдущий месяц' : 'Следующий месяц'}
+        accessibilityLabel={step < 0 ? t('Предыдущий месяц') : t('Следующий месяц')}
         disabled={disabled}
         className="h-11 w-11 items-center justify-center rounded-full bg-canvas disabled:opacity-25"
         onPress={() =>
@@ -78,7 +79,7 @@ export function ScheduleDatePicker({
     >
       <Pressable
         className="absolute inset-0"
-        accessibilityLabel="Закрыть календарь"
+        accessibilityLabel={t('Закрыть календарь')}
         onPress={onCancel}
       />
       <MotionView
@@ -91,7 +92,7 @@ export function ScheduleDatePicker({
           showsVerticalScrollIndicator={false}
         >
           <Text className={T.mediumStrong + ' mb-3 text-center text-muted'}>
-            {start ? 'С какой встречи' : mode === 'jump' ? 'Перейти к дате' : 'До какой даты включительно'}
+            {start ? t('С какой встречи') : mode === 'jump' ? t('Перейти к дате') : t('До какой даты включительно')}
           </Text>
           <View className="flex-row items-center justify-between">
             {arrow(-1)}
@@ -104,7 +105,7 @@ export function ScheduleDatePicker({
             {arrow(1)}
           </View>
           <View className="mb-1 mt-4 flex-row">
-            {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((name) => (
+            {TEMPLATE_WEEKDAYS.map(getWeekdayShort).map((name) => (
               <Text
                 key={name}
                 className={T.medium + ' flex-1 text-center text-muted'}
@@ -131,7 +132,7 @@ export function ScheduleDatePicker({
                     accessibilityRole="button"
                     accessibilityLabel={
                       formatResolvedDate(date) +
-                      (marked ? ', есть встреча' : '')
+                      (marked ? ', ' + t('есть встреча') : '')
                     }
                     accessibilityState={{ disabled, selected: active }}
                     disabled={disabled}
@@ -175,7 +176,7 @@ export function ScheduleDatePicker({
           ))}
           {mode === 'end' && (
             <Text className={T.medium + ' mt-1 text-center text-muted'}>
-              Точки отмечают встречи шаблона
+              {t('Точки отмечают встречи шаблона')}
             </Text>
           )}
           {start && matches.length > 1 && (
@@ -206,7 +207,7 @@ export function ScheduleDatePicker({
               className="h-[52px] flex-1 items-center justify-center rounded-[18px] bg-canvas"
               onPress={onCancel}
             >
-              <Text className={T.mediumStrong + ' text-ink'}>Отмена</Text>
+              <Text className={T.mediumStrong + ' text-ink'}>{t('Отмена')}</Text>
             </Button>
             <Button
               className="h-[52px] flex-[1.5] items-center justify-center rounded-[18px] bg-action"
@@ -218,8 +219,9 @@ export function ScheduleDatePicker({
               }
             >
               <Text className={T.mediumStrong + ' text-on-action'}>
-                {start ? 'Выбрать' : mode === 'jump' ? 'Показать' : 'По'}{' '}
-                {formatResolvedDate(localDay(selected))}
+                {t(start ? 'Выбрать {date}' : mode === 'jump' ? 'Показать {date}' : 'По {date}', {
+                  date: formatResolvedDate(localDay(selected)),
+                })}
               </Text>
             </Button>
           </View>

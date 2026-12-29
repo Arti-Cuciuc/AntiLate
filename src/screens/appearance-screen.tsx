@@ -11,6 +11,7 @@ import {
 } from '../constants/theme';
 import { APP_TEXT } from '../constants/typography';
 import { cn } from '../utils/cn';
+import { t } from '../i18n/translate';
 
 const OPTIONS: ThemePreference[] = ['light', 'dark', 'system'];
 
@@ -67,10 +68,10 @@ export function AppearanceScreen({ onBack }: { onBack: () => void }) {
       >
         <View className="w-full max-w-[596px] self-center px-[18px]">
           <View className="h-[45px] flex-row items-center justify-between">
-            <Text className={cn(APP_TEXT.large, 'text-ink')}>Тема</Text>
+            <Text className={cn(APP_TEXT.large, 'text-ink')}>{t('Тема')}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Вернуться в настройки"
+              accessibilityLabel={t('Вернуться в настройки')}
               className="h-[45px] w-[45px] items-center justify-center rounded-full border-[2.5px] border-outline"
               onPress={onBack}
             >
@@ -90,7 +91,7 @@ export function AppearanceScreen({ onBack }: { onBack: () => void }) {
                   key={option}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
-                  accessibilityLabel={THEME_LABELS[option]}
+                  accessibilityLabel={t(THEME_LABELS[option])}
                   onPress={() => setPreference(option)}
                   className={cn(
                     'min-h-[106px] flex-row items-center gap-4 rounded-[24px] border-2 bg-canvas p-4',
@@ -100,7 +101,7 @@ export function AppearanceScreen({ onBack }: { onBack: () => void }) {
                   <ThemePreview preference={option} />
                   <View className="flex-1">
                     <Text className={cn(APP_TEXT.mediumStrong, 'text-ink')}>
-                      {THEME_LABELS[option]}
+                      {t(THEME_LABELS[option])}
                     </Text>
                   </View>
                   <View
@@ -118,7 +119,7 @@ export function AppearanceScreen({ onBack }: { onBack: () => void }) {
             })}
           </View>
           <Text className={cn(APP_TEXT.small, 'mt-5 px-1 text-muted')}>
-            Цвета ваших групп сохраняются в любой теме.
+            {t('Цвета ваших групп сохраняются в любой теме.')}
           </Text>
           {storageError ? (
             <Text

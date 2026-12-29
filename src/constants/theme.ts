@@ -57,11 +57,11 @@ export const DARK_COLORS: ThemeColors = {
   featureDivider: '#46484B',
 };
 
-export const THEME_LABELS: Record<ThemePreference, string> = {
+export const THEME_LABELS = {
   system: 'Как в системе',
   light: 'Светлая',
   dark: 'Тёмная',
-};
+} as const satisfies Record<ThemePreference, string>;
 
 export function resolveTheme(
   preference: ThemePreference,

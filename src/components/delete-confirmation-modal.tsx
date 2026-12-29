@@ -6,6 +6,7 @@ import { MotionView } from './motion/motion-view';
 import { MotionPressable as Pressable } from './motion/motion-pressable';
 import { APP_TEXT } from '../constants/typography';
 import { cn } from '../utils/cn';
+import { t } from '../i18n/translate';
 
 type DeleteConfirmationModalProps = {
   title?: string;
@@ -17,8 +18,8 @@ type DeleteConfirmationModalProps = {
 };
 
 export function DeleteConfirmationModal({
-  title = 'Точно хотите удалить?',
-  confirmLabel = 'Удалить',
+  title = t('Точно хотите удалить?'),
+  confirmLabel = t('Удалить'),
   description,
   visible,
   onCancel,
@@ -35,7 +36,7 @@ export function DeleteConfirmationModal({
     >
       <View className="flex-1 justify-end bg-overlay px-[18px]">
         <Pressable
-          accessibilityLabel="Закрыть подтверждение"
+          accessibilityLabel={t('Закрыть подтверждение')}
           className="absolute inset-0"
           onPress={onCancel}
         />
@@ -53,13 +54,13 @@ export function DeleteConfirmationModal({
 
           <View className="mt-5 flex-row gap-2">
             <Pressable
-              accessibilityLabel="Отмена"
+              accessibilityLabel={t('Отмена')}
               accessibilityRole="button"
               className="h-[52px] flex-1 items-center justify-center rounded-[18px] bg-action"
               onPress={onCancel}
             >
               <Text className={cn(APP_TEXT.mediumStrong, 'text-on-action')}>
-                Отмена
+                {t('Отмена')}
               </Text>
             </Pressable>
             <Pressable

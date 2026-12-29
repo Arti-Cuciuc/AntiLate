@@ -8,6 +8,7 @@ import { APP_TEXT } from '../constants/typography';
 import type { MeetingTemplate } from '../types/template';
 import { cn } from '../utils/cn';
 import { getRecurringWeekdaysLabel } from '../utils/templates';
+import { t } from '../i18n/translate';
 
 type TemplatePickerModalProps = {
   templates: MeetingTemplate[];
@@ -33,7 +34,7 @@ export function TemplatePickerModal({
     >
       <View className="flex-1 justify-end bg-overlay">
         <Pressable
-          accessibilityLabel="Закрыть выбор шаблона"
+          accessibilityLabel={t('Закрыть выбор шаблона')}
           className="absolute inset-0"
           onPress={onClose}
         />
@@ -44,14 +45,14 @@ export function TemplatePickerModal({
           <View className="mb-4 flex-row items-center justify-between">
             <View className="flex-1 pr-4">
               <Text className={cn(APP_TEXT.large, 'text-ink')}>
-                Выберите шаблон
+                {t('Выберите шаблон')}
               </Text>
               <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                Дата встречи останется без изменений
+                {t('Дата встречи останется без изменений')}
               </Text>
             </View>
             <Pressable
-              accessibilityLabel="Закрыть"
+              accessibilityLabel={t('Закрыть')}
               accessibilityRole="button"
               className="h-10 w-10 items-center justify-center rounded-[20px] border-2 border-outline"
               onPress={onClose}
@@ -74,7 +75,7 @@ export function TemplatePickerModal({
 
               return (
                 <Pressable
-                  accessibilityLabel={`Применить шаблон ${template.name}`}
+                  accessibilityLabel={t('Применить шаблон {name}', { name: template.name })}
                   accessibilityRole="button"
                   className="min-h-[68px] flex-row items-center justify-between rounded-[20px] border-2 border-outline bg-canvas px-4 py-3"
                   key={template.id}
@@ -107,7 +108,7 @@ export function TemplatePickerModal({
                       {template.arrivalTime || '—'}
                     </Text>
                     <Text className={cn(APP_TEXT.small, 'mt-1 text-muted')}>
-                      {scheduleLabel ? `↻ ${scheduleLabel}` : 'без повтора'}
+                      {scheduleLabel ? `↻ ${scheduleLabel}` : t('без повтора')}
                     </Text>
                   </View>
                 </Pressable>

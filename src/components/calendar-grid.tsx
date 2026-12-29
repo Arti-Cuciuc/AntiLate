@@ -29,11 +29,13 @@ import {
   pixels,
   slotAt,
 } from '../utils/calendar-grid';
-import { formatEventDateLabel, toLocalDateId } from '../utils/date';
+import { formatEventDateLabel,
+  formatResolvedDate, toLocalDateId } from '../utils/date';
 import { formatMinutes, parseTime } from '../utils/time';
 import { isCalendarActive } from '../utils/events';
 import { ResizeMark, TimeBlock } from './calendar-block';
 import { useTheme } from './theme-provider';
+import { t } from '../i18n/translate';
 
 type Props = {
   span: CalendarSpan;
@@ -148,7 +150,7 @@ export function CalendarGrid({
               <Pressable
                 className="absolute inset-0"
                 accessibilityRole="button"
-                accessibilityLabel={'Добавить запись на ' + day.id}
+                accessibilityLabel={t('Добавить запись на {date}', { date: formatResolvedDate(day.date) })}
                 onPress={(e) => {
                   const y = e.nativeEvent.locationY;
                   onSlot({

@@ -1,0 +1,9 @@
+<resources>
+    <string name="antilate_widget_label">AntiLate · Маршрут</string>
+    <string name="antilate_tile_label">Новое напоминание</string>
+    <string name="antilate_route_open">Откройте AntiLate</string>
+    <string name="antilate_route_empty">Нет запланированных встреч</string>
+    <string name="antilate_route_prep">Сборы</string>
+    <string name="antilate_route_exit">Выход</string>
+    <string name="antilate_route_arrival">На месте</string>
+</resources>

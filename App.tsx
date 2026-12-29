@@ -7,6 +7,7 @@ import { useFonts } from 'expo-font';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { LanguageProvider } from './src/components/language-provider';
 import { ThemeProvider } from './src/components/theme-provider';
 import { MotionProvider } from './src/components/motion/motion-provider';
 
@@ -16,7 +17,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AppContent />
+        <LanguageProvider>
+          <AppContent />
+        </LanguageProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

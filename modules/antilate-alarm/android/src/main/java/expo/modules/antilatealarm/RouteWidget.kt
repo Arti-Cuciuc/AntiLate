@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
@@ -78,7 +79,8 @@ private fun nextRoute(data: JSONObject, now: Long): Route? {
 class RouteWidget : AppWidgetProvider() {
   override fun onReceive(context: Context, intent: Intent) {
     when (intent.action) {
-      REFRESH, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_DATE_CHANGED -> refresh(context)
+      REFRESH, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_DATE_CHANGED,
+      Intent.ACTION_LOCALE_CHANGED -> refresh(context)
       else -> super.onReceive(context, intent)
     }
   }
@@ -92,7 +94,7 @@ class RouteWidget : AppWidgetProvider() {
 
   companion object {
     private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-    private fun storage(context: Context) = context.getSharedPreferences("route_widget", Context.MODE_PRIVATE)
+    private fun storage(context: Context) = context.getSharedPreferences(WIDGET_PREFERENCES, Context.MODE_PRIVATE)
     private fun tick(context: Context) = PendingIntent.getBroadcast(
       context, 0, Intent(context, RouteWidget::class.java).setAction(REFRESH), FLAGS
     )
@@ -109,6 +111,7 @@ class RouteWidget : AppWidgetProvider() {
       val ids = manager.getAppWidgetIds(ComponentName(context, RouteWidget::class.java))
       if (ids.isEmpty()) return
       val now = System.currentTimeMillis()
+      val texts = localized(context).resources
       val raw = storage(context).getString("schedule", null)
       val route = raw?.let { runCatching { nextRoute(JSONObject(it), now) }.getOrNull() }
       val views = RemoteViews(context.packageName, R.layout.antilate_route)
@@ -119,20 +122,20 @@ class RouteWidget : AppWidgetProvider() {
       if (route == null) {
         alarms.cancel(alarm)
         val prefs = storage(context)
-        val quotes = context.resources.getStringArray(R.array.route_quotes)
+        val quotes = texts.getStringArray(R.array.route_quotes)
         val previous = prefs.getInt("quote", -1)
         val index = if (rotateQuote || previous !in quotes.indices || !prefs.getBoolean("empty", false)) {
           (previous + 1) % quotes.size
         } else previous
         prefs.edit().putInt("quote", index).putBoolean("empty", true).apply()
-        views.setTextViewText(R.id.route_place, if (raw == null) "Откройте AntiLate" else "Нет запланированных встреч")
+        views.setTextViewText(R.id.route_place, texts.getString(if (raw == null) R.string.antilate_route_open else R.string.antilate_route_empty))
         views.setTextViewText(R.id.route_quote, quotes[index])
         views.setViewVisibility(R.id.route_empty, View.VISIBLE)
         views.setViewVisibility(R.id.route_steps, View.GONE)
       } else {
         storage(context).edit().putBoolean("empty", false).apply()
         views.setViewVisibility(R.id.route_empty, View.GONE)
-        val boundary = render(views, route, now)
+        val boundary = render(views, texts, route, now)
         // Non-wakeup: the widget never wakes a sleeping device or requests special access.
         try {
           if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
@@ -145,7 +148,7 @@ class RouteWidget : AppWidgetProvider() {
       manager.updateAppWidget(ids, views)
     }
 
-    private fun render(views: RemoteViews, route: Route, now: Long): Long {
+    private fun render(views: RemoteViews, texts: Resources, route: Route, now: Long): Long {
       val times = listOf(route.prep, route.exit, route.arrival)
       val stage = times.indexOfFirst { it > now }
       val clock = SimpleDateFormat("HH:mm", Locale.US)
@@ -153,7 +156,9 @@ class RouteWidget : AppWidgetProvider() {
       views.setViewVisibility(R.id.route_steps, View.VISIBLE)
       val nodes = listOf(R.id.route_node0, R.id.route_node1, R.id.route_node2)
       val labels = listOf(R.id.route_time0, R.id.route_time1, R.id.route_time2)
-      val names = listOf("Сборы", "Выход", "На месте")
+      val nameViews = listOf(R.id.route_name0, R.id.route_name1, R.id.route_name2)
+      val names = listOf(R.string.antilate_route_prep, R.string.antilate_route_exit, R.string.antilate_route_arrival)
+        .map { texts.getString(it) }
       for (i in times.indices) {
         views.setImageViewResource(nodes[i], when {
           i < stage -> R.drawable.route_done
@@ -161,11 +166,12 @@ class RouteWidget : AppWidgetProvider() {
           else -> R.drawable.route_future
         })
         views.setTextViewText(labels[i], clock.format(times[i]))
+        views.setTextViewText(nameViews[i], names[i])
       }
       listOf(R.id.route_line0, R.id.route_line1).forEachIndexed { i, id ->
         views.setInt(id, "setBackgroundColor", if (i < stage) 0xFFF19AAF.toInt() else 0xFFB9B4AD.toInt())
       }
-      val summary = times.indices.joinToString(". ") { i -> names[i] + " в " + clock.format(times[i]) }
+      val summary = times.indices.joinToString(". ") { i -> names[i] + ": " + clock.format(times[i]) }
       views.setContentDescription(R.id.route_steps, "${route.place}, ${dates.format(route.arrival)}. $summary")
       return times[stage]
     }
