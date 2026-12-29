@@ -267,12 +267,12 @@ function Keypad({
           <MotionPressable
             accessibilityLabel={actionLabel}
             accessibilityRole="button"
-            className={cn(KEY, 'bg-action px-2')}
+            className={cn(KEY, 'bg-action')}
             onPress={onAction}
           >
             <Text
               adjustsFontSizeToFit
-              className={cn(APP_TEXT.mediumStrong, 'text-on-action')}
+              className={cn(APP_TEXT.mediumStrong, 'px-2 text-on-action')}
               numberOfLines={1}
             >
               {actionLabel}
