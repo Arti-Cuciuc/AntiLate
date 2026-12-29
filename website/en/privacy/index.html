@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F7F5F1" />
+    <script>
+      // Same as the main page: apply the saved theme before first paint.
+      (() => {
+        let preference = 'system';
+        try { preference = localStorage.getItem('antilate:site-theme:v1') || 'system'; } catch {}
+        const dark = preference === 'dark' || (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#141516' : '#F7F5F1';
+      })();
+    </script>
+    <meta name="description" content="What data the AntiLate app stores, why it needs permissions and how to delete your data." />
+    <link rel="alternate" hreflang="en" href="https://antilate.vercel.app/privacy/" />
+    <link rel="alternate" hreflang="en" href="https://antilate.vercel.app/en/privacy/" />
+    <link rel="icon" href="/favicon.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>AntiLate privacy policy</title>
+  </head>
+  <body>
+    <!-- Plain HTML on purpose: the policy must be readable even without JavaScript. -->
+    <main class="page-container policy">
+      <div class="policy-top">
+        <a class="policy-home" href="/en/"><img src="/app-icon.png" alt="" width="36" height="36" />AntiLate</a>
+        <a href="/privacy/" hreflang="ru" lang="ru">Русский</a>
+      </div>
+      <h1>Privacy policy</h1>
+      <p class="policy-date">The AntiLate app for Android and the website antilate.vercel.app. Effective from 29 December 2026.</p>
+      <p class="policy-lead">AntiLate does not collect your data. Your meetings are stored on your phone; the developer does not receive or see them.</p>
+
+      <h2>What the app stores</h2>
+      <p>Only what you entered or set up yourself:</p>
+      <ul>
+        <li>meetings and reminders: name, place, date, time, travel time and getting-ready time;</li>
+        <li>templates, groups and calendar notes;</li>
+        <li>“I’ve left” marks, extra time, alarm settings, theme and language.</li>
+      </ul>
+      <p>A meeting place is plain text. The app does not detect where you are.</p>
+      <p>AntiLate has no account, ads, analytics or third-party services that collect data. The app does not share or sell your entries.</p>
+
+      <h2>Where the data is kept</h2>
+      <p>Your entries are in the app’s private storage, and Android does not let other apps read them. AntiLate has no separate encryption or password, so your phone’s screen lock protects the data.</p>
+      <p>Versions 2.0.0 and older allowed Android’s automatic backup. If it is turned on, the system could save the app’s data in your Google account. The developer has no access to it. Newer versions of AntiLate turn this backup off.</p>
+
+      <h2>Backup</h2>
+      <p>A backup is created only when you tap “Save backup”. You choose where the file goes: the phone’s storage or, for example, a cloud drive. If you choose a cloud, the file is stored under that service’s rules.</p>
+      <p>The file is not encrypted. Keep it where only you have access.</p>
+
+      <h2>Why permissions are needed</h2>
+      <ul>
+        <li><strong>Notifications, exact alarms and full screen</strong>: so the alarm to get ready or leave comes on time and is noticeable.</li>
+        <li><strong>Display over other apps</strong>: so the alarm opens full screen while you are using the phone. AntiLate does not read the content of other apps.</li>
+        <li><strong>Background activity, start after reboot and vibration</strong>: so alarms are not lost.</li>
+      </ul>
+      <p>The name and place of a meeting may be visible in an alarm on the locked screen. The widget also shows your next meeting if you added it.</p>
+
+      <h2>How to delete data</h2>
+      <p>You can delete future meetings, templates, groups and notes in the app. Past meetings stay in the calendar for 30 days, then AntiLate erases them by itself. To erase everything at once, clear AntiLate’s data in Android settings or uninstall the app. Delete backup files separately, where you saved them.</p>
+
+      <h2>Website</h2>
+      <p>The website uses no ads, analytics or cookies. The browser only keeps the chosen colour theme. The site is hosted on Vercel and the app file on GitHub. Like any hosting, they may receive technical request data, such as an IP address, and process it under their own rules: <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>.</p>
+      <p>If you installed AntiLate from Google Play, Google processes installation data under <a href="https://policies.google.com/privacy?hl=en">its own policy</a>.</p>
+
+      <h2>Children</h2>
+      <p>The app is not intended for children under 13 and does not collect data from users of any age.</p>
+
+      <h2>Changes and contact</h2>
+      <p>If this policy changes, the new version and date will appear on this page.</p>
+      <p>You can ask the developer about your data on the <a href="https://github.com/Arti-Cuciuc/AntiLate/issues">project page on GitHub</a>. Messages there are public, so do not include personal information.</p>
+    </main>
+  </body>
+</html>

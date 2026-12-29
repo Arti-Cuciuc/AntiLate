@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { findLatestApk, RELEASES_URL, safeDownloadUrl } from '../lib/release';
 import { Arrow } from './Icons';
+import { t } from '../lib/i18n.ts';
 
 const DownloadContext = createContext<{ busy: boolean; error: string; download: () => Promise<void> } | null>(null);
 
@@ -23,7 +24,7 @@ export function DownloadProvider({ children }: { children: ReactNode }) {
       window.location.assign(url);
     } catch (reason) {
       setError(reason instanceof Error && reason.name !== 'AbortError'
-        ? reason.message : 'Сервер не ответил вовремя. Попробуйте ещё раз или откройте GitHub Releases.');
+        ? reason.message : t('Сервер не ответил вовремя. Попробуйте ещё раз или откройте GitHub Releases.'));
     } finally {
       window.clearTimeout(timeout);
       lock.current = false;
@@ -36,8 +37,8 @@ export function DownloadProvider({ children }: { children: ReactNode }) {
 export function DownloadButton({ compact = false }: { compact?: boolean }) {
   const context = useContext(DownloadContext)!;
   return <button className={`download-button ${compact ? 'download-button-compact' : ''}`}
-    aria-label={compact ? 'Скачать APK' : undefined} onClick={() => void context.download()} disabled={context.busy} aria-busy={context.busy}>
-    <span>{context.busy ? (compact ? 'Ищем…' : 'Ищем файл…') : compact ? 'Скачать' : 'Скачать APK'}</span><Arrow direction="down" />
+    aria-label={compact ? t('Скачать APK') : undefined} onClick={() => void context.download()} disabled={context.busy} aria-busy={context.busy}>
+    <span>{context.busy ? (compact ? t('Ищем…') : t('Ищем файл…')) : compact ? t('Скачать') : t('Скачать APK')}</span><Arrow direction="down" />
   </button>;
 }
 
@@ -51,6 +52,6 @@ export function DownloadStatus() {
     });
   }, [context.error]);
   return <div id="download-status" role="status" className="download-status" aria-live="polite">
-    {context.error && <><p>{context.error}</p><a href={RELEASES_URL} target="_blank" rel="noreferrer">Открыть список релизов ↗</a></>}
+    {context.error && <><p>{context.error}</p><a href={RELEASES_URL} target="_blank" rel="noreferrer">{t('Открыть список релизов ↗')}</a></>}
   </div>;
 }

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useSiteTheme } from './SiteThemeProvider';
+import { t } from '../lib/i18n.ts';
 
 function ThemeGlyph({ dark }: { dark: boolean }) {
   return <span className={`theme-glyph ${dark ? 'theme-glyph-dark' : ''}`} aria-hidden="true">
@@ -25,7 +26,7 @@ export function ThemeSwitch() {
   }
 
   return <div className="theme-switch">
-    <button ref={toggle} className="theme-toggle" aria-label={theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'} title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} onClick={changeTheme}>
+    <button ref={toggle} className="theme-toggle" aria-label={theme === 'dark' ? t('Включить светлую тему') : t('Включить тёмную тему')} title={theme === 'dark' ? t('Светлая тема') : t('Тёмная тема')} onClick={changeTheme}>
       <ThemeGlyph dark={theme === 'dark'} />
       {preference === 'system' && <span className="theme-system-dot" aria-hidden="true" />}
     </button>

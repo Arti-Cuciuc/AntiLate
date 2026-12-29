@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 export const REPOSITORY = 'https://github.com/Arti-Cuciuc/AntiLate';
 export const RELEASES_URL = `${REPOSITORY}/releases`;
 export const RELEASE_API = 'https://api.github.com/repos/Arti-Cuciuc/AntiLate/releases/latest';
@@ -35,9 +36,9 @@ export async function findLatestApk(signal: AbortSignal): Promise<string> {
     signal,
     headers: { Accept: 'application/vnd.github+json' },
   });
-  if (response.status === 404) throw new Error('APK ещё не опубликован. Мы добавим его в ближайший релиз.');
-  if (!response.ok) throw new Error('Не удалось проверить релиз. Попробуйте ещё раз или откройте GitHub Releases.');
+  if (response.status === 404) throw new Error(t('APK ещё не опубликован. Мы добавим его в ближайший релиз.'));
+  if (!response.ok) throw new Error(t('Не удалось проверить релиз. Попробуйте ещё раз или откройте GitHub Releases.'));
   const url = getApkAsset(await response.json());
-  if (!url) throw new Error('В последнем релизе пока нет APK. Проверьте список версий на GitHub.');
+  if (!url) throw new Error(t('В последнем релизе пока нет APK. Проверьте список версий на GitHub.'));
   return url;
 }

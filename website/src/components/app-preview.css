@@ -87,10 +87,11 @@
 .preview-add-static { margin-top: auto; flex-shrink: 0; height: 58px; border-radius: 20px; background: var(--preview-action); color: var(--preview-on-action); display: grid; place-items: center; }
 
 .preview-place-field { display: flex; flex-direction: column; gap: 7px; }
-.preview-places { display: flex; gap: 6px; margin-right: calc(-1 * var(--preview-gutter)); overflow: hidden; }
-.preview-places button { min-height: 44px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; text-align: left; padding: 4px 11px; border: 1.5px solid var(--preview-divider); border-radius: 16px; background: var(--preview-canvas); }
+.preview-places { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 1px; }
+.preview-places button { height: 52px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; padding: 0 12px; border: 1.5px solid var(--preview-divider); border-radius: 18px; background: var(--preview-canvas); }
 .preview-places button[aria-pressed="true"] { border-color: var(--preview-ink); }
 .preview-places span { color: var(--preview-muted); }
+.preview-places :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Alarm, time buffer and calendar. */
 .preview-alarm { display: flex; flex-direction: column; padding-bottom: 28px; }
@@ -111,6 +112,13 @@
 .app-inline .preview-alarm-brand, .app-inline .preview-alarm-body h3 { display: none; }
 .app-inline .preview-alarm-body, .app-inline .preview-alarm-card { margin-top: 0; }
 .app-inline .preview-alarm-actions { margin-top: 12px; }
+/* Inline settings: the row already has the title and the explanation. */
+.app-inline .preview-page { position: static; padding: 0; overflow: visible; }
+.app-inline :is(.preview-page-header, .preview-buffer-text, .preview-calendar-range, .preview-management-footer, .preview-add-static) { display: none; }
+.app-inline :is(.preview-form-fields, .preview-buffer-options, .preview-backup-card, .preview-management-list) { margin-top: 0; }
+.app-inline .preview-form-fields > .preview-form-field { display: none; }
+.app-inline .preview-template-card:nth-child(2) { display: none; }
+.app-inline .preview-calendar-hour:first-child span { top: 0; }
 .preview-alarm-actions .primary { border-color: var(--preview-action); background: var(--preview-action); color: var(--preview-on-action); }
 .preview-buffer-text { margin-top: 24px; color: var(--preview-muted); }
 .preview-buffer-options { display: flex; gap: 8px; margin-top: 16px; }

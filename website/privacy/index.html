@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F7F5F1" />
+    <script>
+      // Same as the main page: apply the saved theme before first paint.
+      (() => {
+        let preference = 'system';
+        try { preference = localStorage.getItem('antilate:site-theme:v1') || 'system'; } catch {}
+        const dark = preference === 'dark' || (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#141516' : '#F7F5F1';
+      })();
+    </script>
+    <meta name="description" content="Какие данные хранит приложение AntiLate, зачем ему разрешения и как удалить данные." />
+    <link rel="alternate" hreflang="ru" href="https://antilate.vercel.app/privacy/" />
+    <link rel="alternate" hreflang="en" href="https://antilate.vercel.app/en/privacy/" />
+    <link rel="icon" href="/favicon.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>Политика конфиденциальности AntiLate</title>
+  </head>
+  <body>
+    <!-- Plain HTML on purpose: the policy must be readable even without JavaScript. -->
+    <main class="page-container policy">
+      <div class="policy-top">
+        <a class="policy-home" href="/"><img src="/app-icon.png" alt="" width="36" height="36" />AntiLate</a>
+        <a href="/en/privacy/" hreflang="en" lang="en">English</a>
+      </div>
+      <h1>Политика конфиденциальности</h1>
+      <p class="policy-date">Приложение AntiLate для Android и сайт antilate.vercel.app. Действует с 29 декабря 2026 года.</p>
+      <p class="policy-lead">AntiLate не собирает ваши данные. Встречи хранятся на вашем телефоне, разработчик их не получает и не видит.</p>
+
+      <h2>Что хранит приложение</h2>
+      <p>Только то, что вы ввели или настроили сами:</p>
+      <ul>
+        <li>встречи и напоминания: название, место, дата, время, время на дорогу и сборы;</li>
+        <li>шаблоны, группы и заметки в календаре;</li>
+        <li>отметки «Я вышел», запас времени, настройки сигналов, тему и язык.</li>
+      </ul>
+      <p>Место встречи — это обычный текст. Приложение не определяет, где вы находитесь.</p>
+      <p>В AntiLate нет аккаунта, рекламы, аналитики и сторонних сервисов, которые собирают данные. Приложение никому не передаёт и не продаёт ваши записи.</p>
+
+      <h2>Где находятся данные</h2>
+      <p>Записи лежат в личной памяти приложения, и Android не даёт другим приложениям их читать. Отдельного шифрования или пароля в AntiLate нет, поэтому данные защищает блокировка вашего телефона.</p>
+      <p>Версии 2.0.0 и старше допускали автоматическое резервное копирование Android. Если оно включено на телефоне, система могла сохранить данные приложения в вашем аккаунте Google. Разработчик не имеет к ним доступа. В более новых версиях AntiLate это копирование отключено.</p>
+
+      <h2>Резервная копия</h2>
+      <p>Копия создаётся, только когда вы сами нажимаете «Сохранить копию». Вы выбираете место для файла: память телефона или, например, облачный диск. Если вы выбрали облако, файл хранится по правилам этого сервиса.</p>
+      <p>Файл не зашифрован. Храните его там, где доступ есть только у вас.</p>
+
+      <h2>Зачем нужны разрешения</h2>
+      <ul>
+        <li><strong>Уведомления, точные будильники и полный экран</strong> — чтобы сигнал о сборах и выходе пришёл вовремя и был заметен.</li>
+        <li><strong>Поверх других приложений</strong> — чтобы сигнал открывался на весь экран, когда вы пользуетесь телефоном. AntiLate не читает содержимое других приложений.</li>
+        <li><strong>Фоновая работа, запуск после перезагрузки и вибрация</strong> — чтобы сигналы не пропадали.</li>
+      </ul>
+      <p>Название и место встречи могут быть видны в сигнале на заблокированном экране. Ближайшую встречу также показывает виджет, если вы его добавили.</p>
+
+      <h2>Как удалить данные</h2>
+      <p>Будущие встречи, шаблоны, группы и заметки можно удалить в приложении. Прошедшие встречи остаются в календаре 30 дней, затем AntiLate стирает их сам. Чтобы стереть всё сразу, очистите данные AntiLate в настройках Android или удалите приложение. Файлы резервных копий удаляются отдельно, там, где вы их сохранили.</p>
+
+      <h2>Сайт</h2>
+      <p>Сайт не использует рекламу, аналитику и cookie. В браузере сохраняется только выбранная тема оформления. Сайт размещён на Vercel, а файл приложения — на GitHub. Как и любой хостинг, они могут получать технические данные запроса, например IP-адрес, и обрабатывают их по своим правилам: <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>.</p>
+      <p>Если вы установили AntiLate из Google Play, Google обрабатывает данные об установке по <a href="https://policies.google.com/privacy?hl=ru">своей политике</a>.</p>
+
+      <h2>Дети</h2>
+      <p>Приложение не рассчитано на детей младше 13 лет и не собирает данные пользователей любого возраста.</p>
+
+      <h2>Изменения и связь</h2>
+      <p>Если политика изменится, новая версия и дата появятся на этой странице.</p>
+      <p>Вопросы о данных можно задать разработчику на <a href="https://github.com/Arti-Cuciuc/AntiLate/issues">странице проекта в GitHub</a>. Обращения там видны всем, поэтому не пишите в них личные данные.</p>
+    </main>
+  </body>
+</html>

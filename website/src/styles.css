@@ -58,10 +58,13 @@ button:disabled { cursor: wait; opacity: .7; }
 
 /* Header: the app's navigation island. */
 .site-header { position: sticky; top: 0; z-index: 20; padding-top: 18px; pointer-events: none; }
-.header-island { pointer-events: auto; position: relative; display: flex; align-items: center; justify-content: space-between; width: min(560px, calc(100% - 40px)); height: 60px; margin-inline: auto; padding-inline: 8px; border: 1.5px solid var(--site-nav-border); border-radius: 30px; background: var(--site-nav); transition: width 320ms var(--motion-ease), background-color 240ms, border-color 240ms; }
-.header-island.collapsed { width: min(476px, calc(100% - 40px)); }
+.header-island { pointer-events: auto; position: relative; display: flex; align-items: center; justify-content: space-between; width: min(432px, calc(100% - 40px)); height: 56px; margin-inline: auto; padding-inline: 6px; border: 1.5px solid var(--site-nav-border); border-radius: 30px; background: var(--site-nav); transition: width 320ms var(--motion-ease), background-color 240ms, border-color 240ms; }
+.header-island.collapsed { width: min(388px, calc(100% - 40px)); }
 .wordmark { display: inline-flex; font-size: 25px; line-height: 1; }
 .header-island .wordmark { position: absolute; left: 50%; translate: -50% 0; padding-block: 10px; }
+.header-controls { display: flex; align-items: center; }
+.language-link { display: grid; place-items: center; min-width: 40px; height: 44px; font-size: 13px; font-weight: 800; color: var(--color-muted); }
+.language-link:hover { color: var(--color-ink); }
 .download-button { display: inline-flex; align-items: center; justify-content: center; gap: 22px; min-height: 58px; padding: 0 26px; border-radius: 20px; background: var(--color-ink); color: var(--color-paper); font-size: 15px; font-weight: 800; white-space: nowrap; }
 .download-button:hover { background: var(--site-action-hover); }
 .download-button svg { transition: translate 220ms var(--motion-ease); }
@@ -81,15 +84,17 @@ button:disabled { cursor: wait; opacity: .7; }
 /* Centred in the space under the header. */
 .morning-phone > .app-preview { position: sticky; top: max(100px, calc(50svh + 39px - var(--phone-width) * 1.082)); }
 .morning-steps { grid-column: 1; }
-.moment-slot { min-height: 78svh; display: flex; }
+.moment-slot { min-height: 72svh; display: flex; }
 .moment-slot:last-child { min-height: 62svh; }
 
 /* The rail is the route line from the app, one segment per moment. */
 .moment { position: relative; flex: 1; min-width: 0; scroll-margin-top: 30svh; padding: 0 0 48px 44px; --rail: #F19AAF; }
 .hero-copy .moment { flex: none; }
 .moment::before, .moment::after { content: ''; position: absolute; left: 7px; top: 22px; bottom: -22px; width: 2px; background: var(--color-divider); }
-.moment::after { background: var(--rail); transform: scaleY(0); transform-origin: top; transition: transform 700ms var(--motion-ease); }
-.moment.passed::after { transform: scaleY(1); }
+.moment::after { background: var(--rail); transform: scaleY(var(--progress, 0)); transform-origin: top; }
+/* The running clock sits where the filled part of the rail ends. */
+.moment-now { position: absolute; left: 44px; top: calc(22px + var(--progress, 0) * 100%); translate: 0 -50%; color: var(--rail); font-size: 20px; font-weight: 800; line-height: 28px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; opacity: clamp(0, (var(--progress, 0) - .42) * 12, 1); }
+.moment-now::before { content: ''; position: absolute; left: -41px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--rail); }
 .moment-slot:last-child .moment::before, .moment-slot:last-child .moment::after { display: none; }
 .moment-node { position: absolute; z-index: 1; left: 0; top: 14px; width: 16px; height: 16px; border: 2px solid var(--color-ink); border-radius: 50%; background: var(--color-paper); transition: background-color 300ms, border-color 300ms; }
 .moment.passed .moment-node { background: var(--color-ink); }
@@ -98,6 +103,26 @@ button:disabled { cursor: wait; opacity: .7; }
 .moment > h2 { margin-top: 10px; font-size: 20px; font-weight: 800; line-height: 1.3; letter-spacing: -.02em; }
 .moment > p { max-width: 400px; margin-top: 8px; color: var(--color-muted); text-wrap: pretty; }
 .moment:not(.current) > time, .moment:not(.current) > h2 { color: var(--site-secondary); }
+
+/* The visitor's own route. */
+.calculator { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px clamp(48px, 9vw, 130px); align-items: center; padding-block: 90px 130px; }
+.calculator h2, .finale h2 { font-weight: 800; letter-spacing: -.04em; text-wrap: balance; }
+.calculator h2 { font-size: clamp(32px, 4vw, 46px); line-height: 1.12; }
+.calc-fields { margin-top: 32px; }
+.calc-field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 16px; padding-block: 18px; border-bottom: 1.5px solid var(--color-divider); }
+.calc-field:last-child { border-bottom: 0; }
+.calc-field > span { color: var(--color-muted); }
+.calc-field output, .calc-field input[type="time"] { font: inherit; font-size: 20px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.calc-field input[type="time"] { height: 44px; padding-inline: 14px; border: 1.5px solid var(--site-nav-border); border-radius: 14px; background: var(--site-nav); color: var(--color-ink); }
+.calc-field input[type="range"] { grid-column: 1 / -1; appearance: none; width: 100%; height: 32px; margin: 0; background: transparent; cursor: pointer; --track: linear-gradient(to right, #F19AAF var(--fill), var(--color-divider) var(--fill)); }
+.calc-field input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--track); }
+.calc-field input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track); }
+.calc-field input[type="range"]::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -10px; border: 0; border-radius: 50%; background: var(--color-ink); }
+.calc-field input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--color-ink); }
+.calc-result > p:first-child { font-size: clamp(22px, 2.4vw, 28px); line-height: 1.45; letter-spacing: -.02em; }
+.calc-result strong { font-weight: 800; font-variant-numeric: tabular-nums; }
+.calc-note { margin-top: 18px; font-size: 14px; color: var(--color-muted); }
+.route-card { margin-top: 24px; zoom: 1; }
 
 /* Settings-like list: the open row explains the screen on the phone. */
 .features-section { margin-top: 40px; padding-block: 110px; background: var(--site-surface); }
@@ -126,10 +151,28 @@ button:disabled { cursor: wait; opacity: .7; }
 .faq-plus::after { rotate: 90deg; }
 details[open] .faq-plus { rotate: 45deg; }
 
+.finale { padding-block: 60px 130px; }
+.finale h2 { margin-bottom: 40px; font-size: clamp(44px, 8vw, 104px); line-height: 1.02; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
 .site-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 36px 44px; }
 .site-footer nav { display: flex; gap: 28px; font-size: 14px; color: var(--color-muted); }
 .site-footer nav a { padding-block: 10px; }
 .site-footer nav a:hover { color: var(--color-ink); }
+
+/* Privacy policy: a plain reading page. */
+.policy { max-width: 680px; padding-block: 32px 96px; overflow-wrap: break-word; }
+.policy-top { display: flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 14px; color: var(--color-muted); }
+.policy-top a:hover { color: var(--color-ink); }
+.policy-home { color: var(--color-ink); display: inline-flex; align-items: center; gap: 10px; padding-block: 8px; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.policy-home img { border-radius: 10px; }
+.policy h1 { margin-top: 56px; font-size: clamp(26px, 8.2vw, 52px); font-weight: 800; line-height: 1.08; letter-spacing: -.045em; }
+.policy h2 { margin-top: 44px; font-size: 22px; font-weight: 800; line-height: 1.3; letter-spacing: -.02em; }
+.policy p, .policy ul { margin-top: 12px; text-wrap: pretty; }
+.policy ul { padding-left: 20px; list-style: disc; }
+.policy li + li { margin-top: 6px; }
+.policy .policy-date { margin-top: 16px; font-size: 14px; color: var(--color-muted); }
+.policy .policy-lead { margin-top: 28px; font-size: 20px; line-height: 1.5; }
+.policy p a { text-decoration: underline; text-underline-offset: 4px; }
+
 .download-status:empty { display: none; }
 .download-status { max-width: 420px; margin-top: 18px; font-size: 14px; color: var(--site-error); }
 .download-status a { display: inline-block; margin-top: 4px; color: var(--color-ink); text-decoration: underline; text-underline-offset: 4px; }
@@ -137,7 +180,6 @@ details[open] .faq-plus { rotate: 45deg; }
 @media (max-width: 767px) {
   .page-container { width: calc(100% - 40px); }
   .site-header { padding-top: 12px; }
-  .header-island { height: 56px; padding-inline: 6px; }
   .header-island.collapsed { width: calc((100% - 40px) * .9); }
   .wordmark { font-size: 22px; }
   .download-button-compact { min-height: 42px; padding-inline: 14px; font-size: 12px; }
@@ -155,16 +197,24 @@ details[open] .faq-plus { rotate: 45deg; }
   .features-section { margin-top: 0; padding-block: 72px; }
   .features-grid { grid-template-columns: minmax(0, 1fr); }
   .feature-body { transition: opacity 320ms; }
-  /* The top of the screen rises from the divider; the rest stays below it. */
-  .feature-shot { height: 400px; overflow: hidden; }
+  .feature-body .app-inline { margin: 0 0 26px; }
+  .calculator { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 24px 80px; }
+  .calc-fields { margin-top: 18px; }
+  .finale { padding-block: 24px 80px; }
+  .finale h2 { margin-bottom: 30px; }
+  .finale .download-button { width: 100%; }
   .feature-list { margin-top: 20px; }
   .feature > h3 > button { padding-block: 14px; font-size: 18px; }
   .feature-body > div > p { padding-bottom: 16px; }
   .questions-section { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 72px; }
   .questions-list details p { padding-right: 0; }
+  .site-footer { flex-wrap: wrap; }
+  .site-footer nav { flex-wrap: wrap; gap: 0 24px; }
 }
 @media (max-width: 360px) {
-  .header-island .wordmark { left: 46%; font-size: 19px; }
+  .header-island .wordmark { left: 50%; font-size: 17px; }
+  .header-island.collapsed { width: calc(100% - 40px); }
+  .language-link { min-width: 30px; }
   .hero-main h1 { font-size: 48px; }
   .app-inline { zoom: .78; }
 }
