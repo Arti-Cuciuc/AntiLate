@@ -151,7 +151,7 @@ button:disabled { cursor: wait; opacity: .7; }
 .faq-plus::after { rotate: 90deg; }
 details[open] .faq-plus { rotate: 45deg; }
 
-.finale { padding-block: 60px 130px; }
+.finale { padding-block: 120px 50px; }
 .finale h2 { margin-bottom: 40px; font-size: clamp(44px, 8vw, 104px); line-height: 1.02; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
 .site-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 36px 44px; }
 .site-footer nav { display: flex; gap: 28px; font-size: 14px; color: var(--color-muted); }
@@ -200,7 +200,7 @@ details[open] .faq-plus { rotate: 45deg; }
   .feature-body .app-inline { margin: 0 0 26px; }
   .calculator { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 24px 80px; }
   .calc-fields { margin-top: 18px; }
-  .finale { padding-block: 24px 80px; }
+  .finale { padding-block: 72px 24px; }
   .finale h2 { margin-bottom: 30px; }
   .finale .download-button { width: 100%; }
   .feature-list { margin-top: 20px; }

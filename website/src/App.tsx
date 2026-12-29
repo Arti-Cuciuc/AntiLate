@@ -15,7 +15,7 @@ export function App() {
     <a href="#main" className="skip-link">{t('Перейти к содержимому')}</a>
     <div id="top" />
     <Header />
-    <main id="main"><Morning /><Calculator /><Features /><Questions /><Finale /></main>
+    <main id="main"><Morning /><Calculator /><Features /><Finale /><Questions /></main>
     <footer className="page-container site-footer">
       <a href="#top" className="wordmark" aria-label={t('AntiLate, в начало')}><Wordmark /></a>
       <nav aria-label={t('Ссылки проекта')}>

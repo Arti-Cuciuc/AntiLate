@@ -3,7 +3,7 @@ import { clockTime } from '../lib/demo-route';
 import { t } from '../lib/i18n';
 import { useMinutesNow } from './Calculator';
 
-/** The page ends with the visitor's real time. */
+/** The last call to download, with the visitor's real time. */
 export function Finale() {
   const now = clockTime(useMinutesNow());
   return <section className="finale page-container" aria-labelledby="finale-title">
